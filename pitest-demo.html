@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>PiTest Mutation Testing – DiscountService</title>
+<style>
+  :root {
+    --base: #1e1e2e; --mantle: #181825; --crust: #11111b;
+    --surface0: #313244; --surface1: #45475a; --surface2: #585b70;
+    --text: #cdd6f4; --subtext: #a6adc8; --overlay: #6c7086;
+    --red: #f38ba8; --green: #a6e3a1; --yellow: #f9e2af;
+    --blue: #89b4fa; --mauve: #cba6f7; --peach: #fab387;
+    --teal: #94e2d5; --sky: #89dceb; --pink: #f5c2e7;
+    --killed-bg: #1c2e1c; --killed-border: #a6e3a1;
+    --survived-bg: #2e1c1c; --survived-border: #f38ba8;
+    --mutant-active-bg: #2a2a40;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--base); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+  /* ── Header ── */
+  header { background: var(--mantle); border-bottom: 1px solid var(--surface0); padding: 12px 20px; display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+  header h1 { font-size: 15px; font-weight: 600; color: var(--peach); }
+  .badge-header { font-size: 11px; padding: 2px 8px; border-radius: 10px; font-weight: 600; }
+  .badge-k { background: var(--killed-bg); color: var(--green); border: 1px solid var(--killed-border); }
+  .badge-s { background: var(--survived-bg); color: var(--red); border: 1px solid var(--survived-border); }
+  .score-header { margin-left: auto; font-size: 13px; color: var(--subtext); display: flex; align-items: center; gap: 10px; }
+  .score-bar-wrap { width: 120px; height: 8px; background: var(--surface0); border-radius: 4px; overflow: hidden; }
+  .score-bar-fill { height: 100%; border-radius: 4px; transition: width 0.5s; }
+  .score-val { font-weight: 700; min-width: 40px; }
+
+  /* ── Main 2-panel layout ── */
+  main { display: flex; flex: 1; overflow: hidden; }
+
+  /* ── Code panel ── */
+  #code-panel { width: 400px; flex-shrink: 0; background: var(--mantle); border-right: 1px solid var(--surface0); display: flex; flex-direction: column; overflow: hidden; }
+  .panel-title { padding: 10px 16px; font-size: 11px; font-weight: 600; color: var(--subtext); text-transform: uppercase; letter-spacing: .06em; border-bottom: 1px solid var(--surface0); background: var(--crust); }
+  .code-block { font-family: 'Cascadia Code', 'Fira Code', monospace; font-size: 13px; line-height: 1.7; padding: 14px 0; overflow-y: auto; flex: 1; }
+  .code-line { display: flex; padding: 0 14px; position: relative; transition: background 0.25s; }
+  .code-line.highlight-killed { background: rgba(163, 227, 161, 0.08); }
+  .code-line.highlight-survived { background: rgba(243, 139, 168, 0.12); }
+  .ln { width: 28px; color: var(--overlay); user-select: none; flex-shrink: 0; }
+  .code-content { flex: 1; }
+  .kw { color: var(--mauve); }
+  .str { color: var(--green); }
+  .num { color: var(--peach); }
+  .op { color: var(--sky); }
+  .comment { color: var(--overlay); font-style: italic; }
+  .mutant-inline { display: none; }
+  .mutant-inline.show { display: inline; }
+  .orig-span { transition: all 0.3s; }
+  .orig-span.struck { text-decoration: line-through; color: var(--overlay); }
+  .mutant-span { color: var(--red); font-weight: 600; background: rgba(243,139,168,0.15); border-radius: 3px; padding: 0 2px; }
+  .stmt-tag { font-size: 9px; font-weight: 700; color: var(--overlay); border: 1px solid var(--surface1); border-radius: 3px; padding: 0 4px; margin-left: 6px; vertical-align: middle; }
+  .stmt-tag.active { color: var(--peach); border-color: var(--peach); background: rgba(250,179,135,0.1); }
+
+  /* ── Right panel ── */
+  #right-panel { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+  /* ── Mutant list ── */
+  #list-section { flex: 0 0 auto; border-bottom: 1px solid var(--surface0); }
+  .filter-bar { display: flex; gap: 6px; padding: 10px 14px; background: var(--crust); border-bottom: 1px solid var(--surface0); align-items: center; }
+  .filter-bar span { font-size: 11px; color: var(--subtext); margin-right: 4px; }
+  .filter-btn { font-size: 11px; padding: 3px 10px; border-radius: 10px; border: 1px solid var(--surface1); background: transparent; color: var(--subtext); cursor: pointer; transition: all 0.2s; }
+  .filter-btn.active { background: var(--surface0); color: var(--text); border-color: var(--blue); }
+  .mutant-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 6px; padding: 10px 14px; max-height: 220px; overflow-y: auto; }
+  .mutant-card { background: var(--surface0); border: 1px solid var(--surface1); border-radius: 8px; padding: 8px 10px; cursor: pointer; transition: all 0.2s; display: flex; align-items: flex-start; gap: 8px; }
+  .mutant-card:hover { border-color: var(--blue); background: var(--mutant-active-bg); }
+  .mutant-card.active { border-color: var(--blue); background: var(--mutant-active-bg); box-shadow: 0 0 0 1px var(--blue); }
+  .mutant-card.killed { border-left: 3px solid var(--green); }
+  .mutant-card.survived { border-left: 3px solid var(--red); }
+  .m-id { font-size: 11px; font-weight: 700; color: var(--overlay); min-width: 24px; }
+  .m-info { flex: 1; }
+  .m-type { font-size: 11px; font-weight: 600; color: var(--blue); }
+  .m-change { font-size: 11px; color: var(--subtext); font-family: monospace; }
+  .m-badge { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 6px; flex-shrink: 0; }
+  .m-badge.killed { background: var(--killed-bg); color: var(--green); border: 1px solid var(--killed-border); }
+  .m-badge.survived { background: var(--survived-bg); color: var(--red); border: 1px solid var(--survived-border); }
+
+  /* ── Detail panel ── */
+  #detail-section { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .detail-empty { color: var(--overlay); font-size: 13px; text-align: center; padding: 40px; }
+  .detail-card { background: var(--surface0); border: 1px solid var(--surface1); border-radius: 10px; padding: 14px; }
+  .detail-card h3 { font-size: 13px; font-weight: 600; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+  .diff-wrap { display: flex; flex-direction: column; gap: 4px; font-family: monospace; font-size: 12px; }
+  .diff-line { padding: 4px 10px; border-radius: 4px; }
+  .diff-del { background: rgba(243,139,168,0.1); color: var(--red); border-left: 3px solid var(--red); }
+  .diff-add { background: rgba(166,227,161,0.1); color: var(--green); border-left: 3px solid var(--green); }
+  .diff-ctx { background: var(--surface0); color: var(--subtext); border-left: 3px solid var(--surface2); }
+  .tc-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .tc-chip { font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 10px; border: 1px solid; }
+  .tc-chip.kills { background: var(--killed-bg); color: var(--green); border-color: var(--green); }
+  .tc-chip.need { background: var(--survived-bg); color: var(--red); border-color: var(--red); font-style: italic; }
+  .need-box { background: rgba(243,139,168,0.08); border: 1px solid var(--red); border-radius: 8px; padding: 10px 14px; }
+  .need-box h4 { font-size: 12px; color: var(--red); margin-bottom: 6px; font-weight: 600; }
+  .need-box code { font-size: 12px; color: var(--peach); background: var(--surface0); padding: 2px 6px; border-radius: 4px; }
+  .need-box p { font-size: 12px; color: var(--subtext); margin-top: 4px; }
+
+  /* ── Score section ── */
+  #score-section { background: var(--mantle); border-top: 1px solid var(--surface0); padding: 12px 16px; flex-shrink: 0; }
+  .score-row { display: flex; align-items: center; gap: 12px; }
+  .score-label { font-size: 12px; color: var(--subtext); min-width: 180px; }
+  .score-track { flex: 1; height: 12px; background: var(--surface0); border-radius: 6px; overflow: hidden; }
+  .score-fill { height: 100%; border-radius: 6px; display: flex; align-items: center; justify-content: flex-end; padding-right: 4px; font-size: 9px; font-weight: 700; color: var(--crust); transition: width 0.6s; }
+  .score-pct { font-size: 13px; font-weight: 700; min-width: 48px; text-align: right; }
+  .score-detail { font-size: 11px; color: var(--overlay); margin-top: 6px; }
+  .target-line { font-size: 11px; margin-top: 4px; }
+
+  /* Tooltip */
+  [data-tip] { position: relative; }
+  [data-tip]:hover::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%); background: var(--surface1); color: var(--text); font-size: 11px; padding: 4px 8px; border-radius: 5px; white-space: nowrap; pointer-events: none; z-index: 99; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>🧬</div>
+  <h1>PiTest Mutation Testing – DiscountService</h1>
+  <span class="badge-header badge-k" id="hdr-killed">0 KILLED</span>
+  <span class="badge-header badge-s" id="hdr-survived">0 SURVIVED</span>
+  <div style="margin-left:16px;background:var(--crust);border:1px solid var(--surface1);border-radius:6px;padding:5px 12px;display:flex;align-items:center;gap:10px;">
+    <span style="font-size:10px;color:var(--overlay);font-weight:600">CHẠY:</span>
+    <code style="font-size:11px;color:var(--peach);font-family:monospace">mvn test-compile org.pitest:pitest-maven:mutationCoverage</code>
+    <button onclick="navigator.clipboard.writeText('mvn test-compile org.pitest:pitest-maven:mutationCoverage')" style="background:var(--surface1);border:none;color:var(--subtext);border-radius:4px;padding:2px 8px;font-size:10px;cursor:pointer;">copy</button>
+    <span style="font-size:10px;color:var(--overlay)">→ target/pit-reports/index.html</span>
+  </div>
+  <div class="score-header">
+    <span>Mutation Score:</span>
+    <div class="score-bar-wrap"><div class="score-bar-fill" id="hdr-bar" style="background:#a6e3a1;width:0%"></div></div>
+    <span class="score-val" id="hdr-pct">–</span>
+    <span style="color:var(--overlay);font-size:11px">mục tiêu ≥ 70%</span>
+  </div>
+</header>
+
+<main>
+  <!-- Code Panel -->
+  <div id="code-panel">
+    <div class="panel-title">getDiscount() — DiscountService.java</div>
+    <div class="code-block" id="code-block">
+      <!-- Lines generated by JS -->
+    </div>
+  </div>
+
+  <!-- Right Panel -->
+  <div id="right-panel">
+    <div id="list-section">
+      <div class="filter-bar">
+        <span>Hiển thị:</span>
+        <button class="filter-btn active" onclick="setFilter('all')">Tất cả (<span id="cnt-all">0</span>)</button>
+        <button class="filter-btn" onclick="setFilter('killed')">KILLED (<span id="cnt-killed">0</span>)</button>
+        <button class="filter-btn" onclick="setFilter('survived')">SURVIVED (<span id="cnt-survived">0</span>)</button>
+      </div>
+      <div class="mutant-grid" id="mutant-grid"></div>
+    </div>
+
+    <div id="detail-section">
+      <div class="detail-empty" id="detail-empty">
+        ← Click vào một mutant để xem chi tiết
+      </div>
+      <div id="detail-content" style="display:none; display:flex; flex-direction:column; gap:12px;"></div>
+    </div>
+
+    <div id="score-section">
+      <div class="score-row">
+        <span class="score-label">Mutation Score (TC1–TC5 mẫu)</span>
+        <div class="score-track"><div class="score-fill" id="score-fill" style="width:0%">  </div></div>
+        <span class="score-pct" id="score-pct">–</span>
+      </div>
+      <div class="score-detail" id="score-detail"></div>
+      <div class="target-line" id="target-line"></div>
+    </div>
+  </div>
+</main>
+
+<script>
+// ── Code lines definition ──
+const CODE_LINES = [
+  { ln:1,  html: '<span class="kw">public</span> String <span style="color:var(--yellow)">getDiscount</span>(<span class="kw">int</span> age, <span class="kw">boolean</span> isStudent, <span class="kw">double</span> totalAmount) {' },
+  { ln:2,  html: '    <span class="kw">if</span> (<span id="orig-M1M2">age &lt; 18</span>) {  <span class="stmt-tag" id="stag-S1">S1</span>', mid:'S1',
+           mutants: { M1:'age &lt;= 18', M2:'age &gt;= 18' } },
+  { ln:3,  html: '        <span class="kw">return</span> <span id="orig-M7">isStudent</span> ? <span class="str">"30%"</span> : <span class="str">"10%"</span>;  <span class="stmt-tag" id="stag-S2">S2</span>', mid:'S2',
+           mutants: { M7:'!isStudent' } },
+  { ln:4,  html: '    } <span class="kw">else if</span> (<span id="orig-M3M4">age &gt;= 60</span>) {  <span class="stmt-tag" id="stag-S3">S3</span>', mid:'S3',
+           mutants: { M3:'age &gt; 60', M4:'age &lt; 60' } },
+  { ln:5,  html: '        <span class="kw">return</span> <span class="str">"20%"</span>;  <span class="stmt-tag" id="stag-S4">S4</span>', mid:'S4' },
+  { ln:6,  html: '    } <span class="kw">else if</span> (<span id="orig-M5">totalAmount &gt; 1_000_000</span> &amp;&amp; <span id="orig-M6">isStudent</span>) {  <span class="stmt-tag" id="stag-S5">S5</span>', mid:'S5',
+           mutants: { M5:'totalAmount &gt;= 1_000_000', M6:'!isStudent' } },
+  { ln:7,  html: '        <span class="kw">return</span> <span class="str">"15%"</span>;  <span class="stmt-tag" id="stag-S6">S6</span>', mid:'S6' },
+  { ln:8,  html: '    }' },
+  { ln:9,  html: '    <span class="kw">return</span> <span class="str">"0%"</span>;  <span class="stmt-tag" id="stag-S7">S7</span>', mid:'S7' },
+  { ln:10, html: '}' },
+];
+
+// ── Mutant definitions ──
+const MUTANTS = [
+  {
+    id:'M1', type:'Conditional Boundary', stmt:'S1', codeLine:2, status:'survived',
+    orig:'age < 18', mutant:'age <= 18',
+    origId:'orig-M1M2',
+    explain:'PiTest thay <strong>&lt;</strong> thành <strong>&lt;=</strong>. Với input age=18, code gốc đi sang nhánh else, nhưng mutant chạy vào nhánh if. Không có test nào dùng age=18 → mutant sống sót.',
+    kills:[],
+    addTest:{ label:'age=18, isStudent=false, totalAmount=500K → expect "0%"', code:'assertEquals("0%", svc.getDiscount(18, false, 500_000));', why:'Gốc: 18<18=false → "0%"; Mutant: 18<=18=true → "10%" → KHÁC → KILLED' }
+  },
+  {
+    id:'M2', type:'Negate Condition', stmt:'S1', codeLine:2, status:'killed',
+    orig:'age < 18', mutant:'age >= 18',
+    origId:'orig-M1M2',
+    explain:'Negate toàn bộ điều kiện: <strong>&lt; 18</strong> thành <strong>&gt;= 18</strong>. Mọi test với age&lt;18 (TC1, TC2) sẽ thấy điều kiện trả về false thay vì true → kết quả thay đổi → KILLED.',
+    kills:['TC1','TC2'],
+  },
+  {
+    id:'M3', type:'Conditional Boundary', stmt:'S3', codeLine:4, status:'survived',
+    orig:'age >= 60', mutant:'age > 60',
+    origId:'orig-M3M4',
+    explain:'PiTest thay <strong>&gt;=</strong> thành <strong>&gt;</strong>. Với input age=60, code gốc trả về "20%", nhưng mutant bỏ qua nhánh đó. Không có test nào dùng age=60 đúng boundary → mutant sống sót.',
+    kills:[],
+    addTest:{ label:'age=60, isStudent=false, totalAmount=200K → expect "20%"', code:'assertEquals("20%", svc.getDiscount(60, false, 200_000));', why:'Gốc: 60>=60=true → "20%"; Mutant: 60>60=false → "0%" → KHÁC → KILLED' }
+  },
+  {
+    id:'M4', type:'Negate Condition', stmt:'S3', codeLine:4, status:'killed',
+    orig:'age >= 60', mutant:'age < 60',
+    origId:'orig-M3M4',
+    explain:'Negate <strong>&gt;= 60</strong> thành <strong>&lt; 60</strong>. TC3 (age=65) vốn kỳ vọng "20%", nhưng mutant làm điều kiện false → vào nhánh khác → kết quả "0%" → TC3 fails → KILLED.',
+    kills:['TC3'],
+  },
+  {
+    id:'M5', type:'Conditional Boundary', stmt:'S5', codeLine:6, status:'survived',
+    orig:'totalAmount > 1_000_000', mutant:'totalAmount >= 1_000_000',
+    origId:'orig-M5',
+    explain:'PiTest thay <strong>&gt;</strong> thành <strong>&gt;=</strong>. Với input totalAmount=1_000_000 (đúng boundary), code gốc trả "0%", mutant trả "15%". Không có test nào test đúng giá trị 1_000_000 → mutant sống sót.',
+    kills:[],
+    addTest:{ label:'age=22, isStudent=true, totalAmount=1_000_000 → expect "0%"', code:'assertEquals("0%", svc.getDiscount(22, true, 1_000_000));', why:'Gốc: 1M>1M=false → "0%"; Mutant: 1M>=1M=true → "15%" → KHÁC → KILLED' }
+  },
+  {
+    id:'M6', type:'Negate Condition', stmt:'S5', codeLine:6, status:'killed',
+    orig:'isStudent (trong &&)', mutant:'!isStudent (trong &&)',
+    origId:'orig-M6',
+    explain:'Negate điều kiện <strong>isStudent</strong> trong vế phải của &&. TC4 (isStudent=true, totalAmount=1.5M) kỳ vọng "15%", nhưng mutant (!isStudent=false) làm compound false → "0%" → KILLED.',
+    kills:['TC4'],
+  },
+  {
+    id:'M7', type:'Negate Condition', stmt:'S2', codeLine:3, status:'killed',
+    orig:'isStudent (ternary)', mutant:'!isStudent (ternary)',
+    origId:'orig-M7',
+    explain:'Negate điều kiện trong ternary: <strong>isStudent ? "30%" : "10%"</strong> thành <strong>!isStudent ? "30%" : "10%"</strong>. TC1 (isStudent=true) kỳ vọng "30%", mutant trả "10%" → KILLED. TC2 (isStudent=false) kỳ vọng "10%", mutant trả "30%" → KILLED.',
+    kills:['TC1','TC2'],
+  },
+  {
+    id:'M8', type:'Conditional Boundary', stmt:'S5', codeLine:6, status:'killed',
+    orig:'totalAmount > 1_000_000 (vế trái &&)', mutant:'totalAmount <= 1_000_000',
+    origId:'orig-M5',
+    explain:'Negate vế trái &&: <strong>totalAmount &gt; 1M</strong> thành <strong>totalAmount &lt;= 1M</strong>. TC5 (totalAmount=500K, isStudent=false) vốn kỳ vọng "0%", nhưng với mutant: 500K<=1M=true và !isStudent=false → vẫn "0%". Tuy nhiên TC4 (1.5M, isStudent=true): 1.5M<=1M=false → "0%" thay vì "15%" → KILLED.',
+    kills:['TC4'],
+  },
+];
+
+// ── Build code panel ──
+function buildCode() {
+  const block = document.getElementById('code-block');
+  block.innerHTML = CODE_LINES.map(l =>
+    `<div class="code-line" id="cl-${l.ln}">`+
+    `<span class="ln">${l.ln}</span>`+
+    `<span class="code-content">${l.html}</span>`+
+    `</div>`
+  ).join('');
+}
+
+// ── Build mutant cards ──
+let currentFilter = 'all';
+let activeId = null;
+
+function buildMutantGrid() {
+  const grid = document.getElementById('mutant-grid');
+  const killed = MUTANTS.filter(m=>m.status==='killed').length;
+  const survived = MUTANTS.filter(m=>m.status==='survived').length;
+  document.getElementById('cnt-all').textContent = MUTANTS.length;
+  document.getElementById('cnt-killed').textContent = killed;
+  document.getElementById('cnt-survived').textContent = survived;
+
+  grid.innerHTML = MUTANTS
+    .filter(m => currentFilter==='all' || m.status===currentFilter)
+    .map(m => {
+      const changeShort = m.orig.length > 30 ? m.orig.slice(0,28)+'…' : m.orig;
+      return `<div class="mutant-card ${m.status} ${m.id===activeId?'active':''}" id="mc-${m.id}" onclick="selectMutant('${m.id}')">
+        <span class="m-id">${m.id}</span>
+        <div class="m-info">
+          <div class="m-type">${m.type}</div>
+          <div class="m-change">${m.stmt}: <span style="text-decoration:line-through;opacity:.6">${changeShort}</span></div>
+        </div>
+        <span class="m-badge ${m.status}">${m.status==='killed'?'KILLED':'SURVIVED'}</span>
+      </div>`;
+    }).join('');
+
+  // Score
+  const score = Math.round(killed / MUTANTS.length * 100);
+  document.getElementById('score-fill').style.width = score+'%';
+  document.getElementById('score-fill').style.background = score>=70 ? 'var(--green)' : 'var(--red)';
+  document.getElementById('score-pct').textContent = score+'%';
+  document.getElementById('score-pct').style.color = score>=70 ? 'var(--green)' : 'var(--red)';
+  document.getElementById('score-detail').textContent =
+    `${killed} KILLED + ${survived} SURVIVED = ${MUTANTS.length} mutants tổng cộng`;
+  document.getElementById('target-line').innerHTML = score>=70
+    ? `<span style="color:var(--green)">✓ Đạt mục tiêu ≥ 70%</span>`
+    : `<span style="color:var(--red)">✗ Chưa đạt — cần thêm ${survived} test để kill ${survived} mutant còn sống</span>`;
+
+  // Header
+  document.getElementById('hdr-killed').textContent = killed+' KILLED';
+  document.getElementById('hdr-survived').textContent = survived+' SURVIVED';
+  document.getElementById('hdr-bar').style.width = score+'%';
+  document.getElementById('hdr-bar').style.background = score>=70?'var(--green)':'var(--red)';
+  document.getElementById('hdr-pct').textContent = score+'%';
+  document.getElementById('hdr-pct').style.color = score>=70?'var(--green)':'var(--red)';
+}
+
+// ── Select mutant ──
+function selectMutant(id) {
+  // Deactivate previous
+  clearCodeHighlight();
+
+  activeId = id;
+  const m = MUTANTS.find(x=>x.id===id);
+
+  // Highlight code line
+  const cl = document.getElementById('cl-'+m.codeLine);
+  if (cl) {
+    cl.classList.add(m.status==='killed'?'highlight-killed':'highlight-survived');
+    cl.scrollIntoView({block:'nearest', behavior:'smooth'});
+  }
+
+  // Stmt tag active
+  if (m.stmt) {
+    const stag = document.getElementById('stag-'+m.stmt);
+    if (stag) stag.classList.add('active');
+  }
+
+  // Show inline mutant diff in code
+  if (m.origId) {
+    const origEl = document.getElementById(m.origId);
+    if (origEl) {
+      origEl.classList.add('struck');
+      // insert mutant span after
+      const existing = document.getElementById('mut-'+m.id);
+      if (!existing) {
+        const span = document.createElement('span');
+        span.id = 'mut-'+m.id;
+        span.className = 'mutant-span';
+        span.innerHTML = ' → '+m.mutant;
+        origEl.parentNode.insertBefore(span, origEl.nextSibling);
+      }
+    }
+  }
+
+  // Build detail
+  buildDetail(m);
+
+  // Rebuild grid to show active
+  buildMutantGrid();
+}
+
+function clearCodeHighlight() {
+  document.querySelectorAll('.code-line').forEach(el=>{
+    el.classList.remove('highlight-killed','highlight-survived');
+  });
+  document.querySelectorAll('.stmt-tag').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.mutant-span').forEach(el=>el.remove());
+  document.querySelectorAll('[id^="orig-"]').forEach(el=>el.classList.remove('struck'));
+}
+
+// ── Build detail panel ──
+function buildDetail(m) {
+  document.getElementById('detail-empty').style.display = 'none';
+  const dc = document.getElementById('detail-content');
+  dc.style.display = 'flex';
+
+  const tcChips = m.kills.length
+    ? m.kills.map(tc=>`<span class="tc-chip kills" data-tip="Test case này fail khi gặp mutant → KILLED">${tc}</span>`).join('')
+    : `<span class="tc-chip need">Không có TC nào kill được → SURVIVED</span>`;
+
+  const needBox = (!m.kills.length && m.addTest)
+    ? `<div class="need-box">
+        <h4>🎯 Cần thêm test case để kill M${m.id.slice(1)}:</h4>
+        <p><code>${m.addTest.label}</code></p>
+        <p style="margin-top:6px;font-family:monospace;font-size:11px;color:var(--teal)">${m.addTest.code}</p>
+        <p style="margin-top:6px"><strong style="color:var(--yellow)">Tại sao kill được?</strong> ${m.addTest.why}</p>
+      </div>` : '';
+
+  dc.innerHTML = `
+    <div class="detail-card">
+      <h3>
+        <span style="color:var(--peach);font-family:monospace">${m.id}</span>
+        <span class="m-badge ${m.status}">${m.status==='killed'?'✓ KILLED':'✗ SURVIVED'}</span>
+        <span style="font-size:11px;color:var(--blue);font-weight:400">${m.type}</span>
+      </h3>
+      <div class="diff-wrap">
+        <div class="diff-line diff-ctx">  // Dòng gốc (statement ${m.stmt}):</div>
+        <div class="diff-line diff-del">- ${m.orig}</div>
+        <div class="diff-line diff-add">+ ${m.mutant}</div>
+      </div>
+    </div>
+
+    <div class="detail-card">
+      <h3>📋 Giải thích</h3>
+      <p style="font-size:12px;color:var(--subtext);line-height:1.6">${m.explain}</p>
+    </div>
+
+    <div class="detail-card">
+      <h3>🧪 Test case ${m.status==='killed'?'KILL được mutant này':'(không có — SURVIVED)'}</h3>
+      <div class="tc-list">${tcChips}</div>
+    </div>
+
+    ${needBox}
+
+    <div class="detail-card" style="background:var(--crust);border-color:var(--surface0)">
+      <h3 style="font-size:11px;color:var(--overlay)">💡 Nguyên lý Mutation Testing</h3>
+      <p style="font-size:11px;color:var(--overlay);line-height:1.6">
+        PiTest tạo ra một phiên bản code bị sửa nhỏ (mutant), rồi chạy toàn bộ test suite.
+        Nếu ít nhất 1 test <strong style="color:var(--red)">FAIL</strong> → mutant bị <strong style="color:var(--green)">KILLED</strong> (test suite đủ nhạy).
+        Nếu mọi test đều <strong style="color:var(--green)">PASS</strong> → mutant <strong style="color:var(--red)">SURVIVED</strong> (có "lỗ hổng" trong test suite).
+      </p>
+    </div>
+  `;
+}
+
+function setFilter(f) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-btn').forEach((b,i)=>{
+    b.classList.toggle('active', ['all','killed','survived'][i]===f);
+  });
+  buildMutantGrid();
+}
+
+// ── Init ──
+buildCode();
+buildMutantGrid();
+</script>
+</body>
+</html>

@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>White-Box Testing Tools – SWT302</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#1e1e2e;color:#cdd6f4;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+
+/* HEADER + TABS */
+header{background:#181825;padding:8px 18px;border-bottom:2px solid #313244;display:flex;align-items:center;gap:12px;flex-shrink:0}
+header h1{color:#cba6f7;font-size:1rem;margin-right:auto}
+.badge{background:#313244;color:#89b4fa;padding:2px 8px;border-radius:4px;font-size:.75rem}
+.tabs{display:flex;gap:4px}
+.tab-btn{background:#313244;color:#6c7086;border:none;border-radius:4px;padding:5px 12px;font-size:.8rem;cursor:pointer;transition:all .15s}
+.tab-btn:hover{color:#cdd6f4;background:#45475a}
+.tab-btn.active{background:#45475a;color:#cdd6f4;font-weight:bold}
+.tab-btn.active[data-tab="cfg"]{color:#89b4fa}
+.tab-btn.active[data-tab="sc"]{color:#a6e3a1}
+.tab-btn.active[data-tab="mcdc"]{color:#cba6f7}
+
+.tab-content{display:none;flex:1;overflow:hidden}
+.tab-content.active{display:flex}
+
+/* ── CFG TAB ── */
+.cfg-wrap{flex:1;overflow:auto;padding:12px 16px;background:#1e1e2e}
+.cfg-wrap h2{color:#89b4fa;font-size:.82rem;margin-bottom:8px}
+#cfg{width:100%;max-width:880px}
+.panel{width:360px;min-width:320px;background:#181825;overflow-y:auto;border-left:1px solid #313244;display:flex;flex-direction:column}
+.sec{padding:12px 14px;border-bottom:1px solid #313244}
+.sec h3{color:#89b4fa;font-size:.78rem;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.cc-tbl{width:100%;border-collapse:collapse;font-size:.8rem}
+.cc-tbl td{padding:4px 8px;border:1px solid #313244}
+.cc-tbl .lbl{color:#a6adc8}.cc-tbl .val{font-family:monospace;font-size:1rem;font-weight:bold;color:#f38ba8}
+.formula{background:#2a2a3e;padding:7px 10px;border-radius:5px;font-family:monospace;font-size:.82rem;color:#a6e3a1;margin-top:7px;line-height:1.6}
+.pbtn{width:100%;text-align:left;background:#2a2a3e;border:1.5px solid #45475a;color:#cdd6f4;padding:7px 9px;margin-bottom:5px;border-radius:6px;cursor:pointer;font-size:.77rem;line-height:1.5;transition:all .15s}
+.pbtn:hover{background:#313244;border-color:#89b4fa}
+.pbtn.on{border-color:var(--pc);box-shadow:0 0 6px var(--pc)44}
+.pid{font-weight:bold;margin-right:5px}
+.pres{float:right;padding:0 7px;border-radius:3px;font-size:.72rem;font-weight:bold;color:#1e1e2e}
+.pnodes{font-family:monospace;font-size:.72rem;color:#585b70;margin-top:2px}
+.ptc{display:inline-block;background:#313244;color:#89b4fa;padding:1px 5px;border-radius:3px;font-size:.7rem;margin-top:3px}
+.cbar-bg{background:#313244;border-radius:4px;height:10px;margin:7px 0;overflow:hidden}
+.cbar-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,#a6e3a1,#94e2d5);transition:width .4s}
+.cinfo{font-size:.8rem;color:#a6adc8}.cpct{font-size:1.1rem;font-weight:bold;color:#a6e3a1}
+.legend{font-size:.75rem;line-height:2;color:#a6adc8}
+.dot{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:middle;margin-right:4px}
+.rbtn{width:100%;padding:6px;background:#2a2a3e;border:1px solid #45475a;color:#a6adc8;border-radius:5px;cursor:pointer;font-size:.78rem;margin-top:4px}
+.rbtn:hover{border-color:#89b4fa;color:#89b4fa}
+.code-ref{background:#1a1a2e;border:1px solid #313244;border-radius:5px;padding:8px 10px;font-family:'Courier New',monospace;font-size:.72rem;line-height:1.55;color:#cdd6f4;overflow-x:auto;white-space:pre}
+.kw{color:#cba6f7}.str{color:#a6e3a1}.cm{color:#585b70}.nd{color:#f38ba8;font-weight:bold}
+
+/* ── SC TAB ── */
+.sc-layout{display:flex;flex:1;overflow:hidden}
+.sc-code-panel{flex:1;background:#1e1e2e;border-right:1px solid #313244;display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.sc-code-hdr{display:flex;align-items:center;gap:8px;padding:8px 14px;background:#181825;border-bottom:1px solid #313244;font-size:12px;color:#6c7086;flex-shrink:0}
+.sc-code-hdr .fname{color:#cdd6f4;font-weight:bold}
+.sc-code-body{flex:1;overflow-y:auto;padding:10px 0;font-family:'Courier New',monospace;font-size:13px;line-height:1.7}
+.sc-line{display:flex;align-items:center;position:relative;transition:background .25s}
+.sc-line.no-stmt{opacity:.4}
+.sc-line.covered{background:rgba(166,227,161,.08)}
+.sc-line.flash{animation:sc-flash .7s ease-out}
+@keyframes sc-flash{0%{background:rgba(249,226,175,.35)}100%{background:rgba(166,227,161,.08)}}
+.sc-ln{min-width:34px;text-align:right;color:#45475a;padding:0 10px 0 6px;user-select:none;font-size:11.5px;flex-shrink:0}
+.sc-line.covered .sc-ln{color:#a6e3a1}
+.sc-sb-wrap{width:30px;flex-shrink:0;display:flex;align-items:center}
+.sc-sbadge{font-size:9.5px;font-weight:bold;padding:1px 4px;border-radius:3px;border:1px solid #45475a;background:#313244;color:#89b4fa;white-space:nowrap}
+.sc-sbadge.hit{background:#1a3d27;color:#a6e3a1;border-color:#a6e3a1}
+.sc-lcode{flex:1;white-space:pre;padding:1px 8px 1px 0;min-width:0}
+.sc-xcnt{font-size:10px;font-weight:bold;background:#a6e3a1;color:#1e1e2e;padding:1px 6px;border-radius:8px;margin-right:10px;display:none;flex-shrink:0}
+.sc-line.covered .sc-xcnt{display:block}
+.ternary-ann{color:#fab387;font-size:10.5px;font-style:italic;margin-left:8px;flex-shrink:0;white-space:nowrap}
+.sc-kw{color:#cba6f7}.sc-str{color:#a6e3a1}.sc-op{color:#89b4fa}.sc-fn{color:#cba6f7}.sc-num{color:#fab387}
+.sc-chips-row{padding:8px 14px;background:#181825;border-top:1px solid #313244;flex-shrink:0}
+.sc-chips-row h5{font-size:10.5px;color:#45475a;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.sc-chip-row{display:flex;gap:5px}
+.sc-chip{flex:1;background:#313244;border:2px solid #45475a;border-radius:6px;padding:5px 3px;text-align:center;transition:all .3s}
+.sc-chip .sid{font-size:10.5px;font-weight:bold;color:#89b4fa}.sc-chip .sico{font-size:14px}
+.sc-chip.covered{background:#1a3d27;border-color:#a6e3a1}
+.sc-chip.covered .sid{color:#a6e3a1}
+.sc-footer{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#181825;border-top:1px solid #313244;flex-shrink:0}
+.sc-footer .lbl{font-size:12px;font-weight:bold;color:#6c7086;white-space:nowrap}
+.bar-wrap{flex:1;height:11px;background:#313244;border-radius:6px;overflow:hidden}
+.bar-fill{height:100%;border-radius:6px;transition:width .45s ease;width:0%}
+.bar-fill.sc{background:linear-gradient(90deg,#a6e3a1,#94e2d5)}
+.bar-fill.bc{background:#89b4fa}
+.sc-num{font-size:17px;font-weight:bold;min-width:46px;text-align:right}
+.sc-ctrl{width:350px;flex-shrink:0;background:#181825;overflow-y:auto;display:flex;flex-direction:column;border-left:1px solid #313244}
+.sc-sec{padding:12px 14px;border-bottom:1px solid #313244}
+.sc-sec h3{font-size:11px;font-weight:bold;color:#45475a;text-transform:uppercase;letter-spacing:.6px;margin-bottom:9px}
+.frow{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.frow label{font-size:12px;color:#a6adc8;min-width:85px}
+.frow input,.frow select{flex:1;background:#1e1e2e;border:1px solid #45475a;border-radius:5px;padding:5px 9px;color:#cdd6f4;font-size:12.5px;outline:none}
+.frow input:focus,.frow select:focus{border-color:#89b4fa}
+.sc-err{color:#f38ba8;font-size:11.5px;margin-bottom:5px;display:none}
+.sc-btn-run{width:100%;background:#40a060;color:#1e1e2e;border:none;border-radius:5px;padding:8px;font-size:13px;font-weight:bold;cursor:pointer;transition:background .2s}
+.sc-btn-run:hover{background:#4ade80}
+.sc-btn-reset{width:100%;background:transparent;color:#6c7086;border:1px solid #45475a;border-radius:5px;padding:6px;font-size:12px;margin-top:4px;cursor:pointer;transition:all .2s}
+.sc-btn-reset:hover{border-color:#a6adc8;color:#cdd6f4}
+.sc-tc-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:7px}
+.sc-btn-preset{background:#313244;color:#6c7086;border:1px solid #45475a;border-radius:5px;padding:6px 8px;font-size:11px;text-align:left;line-height:1.4;cursor:pointer;transition:all .2s}
+.sc-btn-preset:hover{border-color:#89b4fa;color:#cdd6f4}
+.sc-btn-preset strong{color:#89b4fa;display:block}
+.sc-btn-scen{width:100%;border-radius:5px;padding:7px 10px;font-size:11.5px;text-align:left;margin-bottom:4px;display:block;line-height:1.4;cursor:pointer;transition:all .2s}
+.sc-btn-scen.green{background:#1a2d1a;border:1px solid #a6e3a1;color:#a6e3a1}
+.sc-btn-scen.green:hover{background:#1e3a1e}
+.sc-btn-scen.orange{background:#2d1a0a;border:1px solid #fab387;color:#fab387}
+.sc-btn-scen.orange:hover{background:#3a2210}
+.sc-btn-scen strong{display:block;margin-bottom:2px;font-size:12px}
+.sc-metric-row{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+.sc-m-lbl{font-size:11.5px;color:#a6adc8;min-width:95px;font-weight:600}
+.sc-m-pct{font-size:13px;font-weight:bold;min-width:40px;text-align:right}
+.sc-m-pct.sc{color:#a6e3a1}.sc-m-pct.bc{color:#89b4fa}
+.b-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.bchip{background:#313244;border:1px solid #45475a;border-radius:5px;padding:5px 3px;text-align:center;transition:all .3s}
+.bchip .bid{font-size:10px;font-weight:bold;color:#89b4fa}
+.bchip .bcond{font-size:9px;color:#45475a;margin-top:1px}
+.bchip .bico{font-size:12px;margin-top:2px}
+.bchip.covered{background:#0d2030;border-color:#89b4fa}
+.bchip.critical{border-color:#4a2020}.bchip.critical .bid{color:#f38ba8}
+.bchip.covered.critical{background:#0d2030;border-color:#89b4fa}
+.bchip.covered.critical .bid{color:#89b4fa}
+.sc-insight{background:#2d1a0a;border:1px solid #fab387;border-radius:7px;padding:10px 13px;margin-top:8px;display:none}
+.sc-insight.show{display:block}
+.sc-insight .ititle{color:#fab387;font-weight:bold;font-size:12.5px;margin-bottom:5px}
+.sc-insight p{color:#c8a070;font-size:11.5px;line-height:1.55}
+.sc-insight code{background:#1a0d00;padding:1px 5px;border-radius:3px;color:#fab387;font-size:11px}
+.hist-empty{color:#45475a;font-size:12px}
+.hist-tbl{width:100%;border-collapse:collapse;font-size:11.5px}
+.hist-tbl th{background:#313244;color:#6c7086;padding:5px 7px;text-align:left;font-weight:600}
+.hist-tbl td{padding:5px 7px;border-top:1px solid #313244}
+.res{background:#1a3d27;color:#a6e3a1;padding:1px 7px;border-radius:9px;font-weight:bold;font-size:11px}
+
+/* ── MC/DC TAB ── */
+.mcdc-layout{display:flex;flex:1;overflow:hidden}
+.mcdc-left{flex:1;overflow-y:auto;padding:14px 18px;background:#1e1e2e}
+.mcdc-right{width:360px;flex-shrink:0;background:#181825;overflow-y:auto;border-left:1px solid #313244}
+.mcdc-hero{background:linear-gradient(135deg,#2d1b4a,#1a1a30);border:1px solid #cba6f7;border-radius:10px;padding:14px 18px;margin-bottom:14px}
+.mcdc-hero h2{color:#cba6f7;font-size:1rem;margin-bottom:6px}
+.mcdc-hero p{color:#a6adc8;font-size:12px;line-height:1.6}
+.mcdc-hero .formula{background:#181825;border:1px solid #45475a;border-radius:6px;padding:8px 12px;font-family:monospace;font-size:12px;color:#cdd6f4;margin-top:8px;line-height:1.7}
+.cond-vis{background:#181825;border:1px solid #313244;border-radius:8px;padding:14px;margin-bottom:14px}
+.cond-vis h3{color:#89b4fa;font-size:.82rem;text-transform:uppercase;letter-spacing:.4px;margin-bottom:12px}
+.cond-row{display:flex;align-items:center;gap:12px;margin-bottom:10px;flex-wrap:wrap}
+.cond-box{background:#2a2a3e;border:2px solid #45475a;border-radius:8px;padding:10px 14px;min-width:160px;transition:all .3s}
+.cond-box .cid{font-size:11px;font-weight:bold;color:#89b4fa;margin-bottom:4px}
+.cond-box .cexpr{font-family:monospace;font-size:12px;color:#cdd6f4}
+.cond-box .cval{font-size:18px;font-weight:bold;margin-top:4px;color:#45475a}
+.cond-box.true{background:#1a3d1a;border-color:#a6e3a1}.cond-box.true .cval{color:#a6e3a1}
+.cond-box.false{background:#2d1a1a;border-color:#f38ba8}.cond-box.false .cval{color:#f38ba8}
+.cond-op{font-size:18px;font-weight:bold;color:#fab387}
+.cond-result{background:#2a2a3e;border:2px solid #45475a;border-radius:8px;padding:10px 14px;min-width:120px;transition:all .3s}
+.cond-result .rid{font-size:11px;font-weight:bold;color:#cba6f7;margin-bottom:4px}
+.cond-result .rval{font-size:20px;font-weight:bold;color:#45475a}
+.cond-result.true{background:#1a3d1a;border-color:#a6e3a1}.cond-result.true .rval{color:#a6e3a1}
+.cond-result.false{background:#2d1a1a;border-color:#f38ba8}.cond-result.false .rval{color:#f38ba8}
+.tt-wrap{margin-bottom:14px}
+.tt-wrap h3{color:#89b4fa;font-size:.82rem;text-transform:uppercase;letter-spacing:.4px;margin-bottom:8px}
+.tt{width:100%;border-collapse:collapse;font-size:12.5px}
+.tt th{background:#313244;color:#6c7086;padding:7px 10px;text-align:center;font-size:11px;text-transform:uppercase;letter-spacing:.4px}
+.tt td{padding:7px 10px;border:1px solid #313244;text-align:center}
+.tt .t-id{font-weight:bold;color:#89b4fa}
+.tt .t-true{color:#a6e3a1;font-weight:bold}.tt .t-false{color:#f38ba8;font-weight:bold}
+.tt .d-true{background:#1a3d1a;color:#a6e3a1;font-weight:bold}
+.tt .d-false{background:#2d1a1a;color:#f38ba8;font-weight:bold}
+.tt tbody tr{transition:background .2s}
+.tt tbody tr.hl-a{background:rgba(166,227,161,.18)!important;outline:2px solid #a6e3a1}
+.tt tbody tr.hl-b{background:rgba(137,180,250,.18)!important;outline:2px solid #89b4fa}
+.indep-btns{display:flex;gap:8px;margin-bottom:10px}
+.indep-btn{flex:1;background:#313244;border:1.5px solid #45475a;color:#6c7086;border-radius:7px;padding:8px 10px;font-size:11.5px;cursor:pointer;text-align:center;transition:all .2s}
+.indep-btn:hover{border-color:#89b4fa;color:#cdd6f4}
+.indep-btn.active-c1{background:#1a3d1a;border-color:#a6e3a1;color:#a6e3a1}
+.indep-btn.active-c2{background:#0d2030;border-color:#89b4fa;color:#89b4fa}
+.indep-explain{background:#2a2a3e;border:1px solid #45475a;border-radius:7px;padding:12px;margin-bottom:10px;font-size:12px;line-height:1.7;color:#a6adc8;display:none}
+.indep-explain.show{display:block}
+.indep-explain .pair-row{background:#181825;border-radius:5px;padding:8px 10px;font-family:monospace;font-size:11.5px;margin-top:6px}
+.changed{color:#fab387;text-decoration:underline}.same{color:#a6adc8}.diff{color:#f9e2af;font-weight:bold}
+.mcdc-set{background:#2d1b4a;border:1.5px solid #cba6f7;border-radius:8px;padding:12px;margin-bottom:12px}
+.mcdc-set h4{color:#cba6f7;font-size:12px;font-weight:bold;margin-bottom:8px}
+.mcdc-set .set-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.test-chip{background:#313244;border:1px solid #45475a;border-radius:5px;padding:4px 10px;font-size:11px;color:#cdd6f4}
+.test-chip.selected{background:#2d1b4a;border-color:#cba6f7;color:#cba6f7}
+.mcdc-set p{color:#a6adc8;font-size:11.5px;line-height:1.6}
+.mcdc-sec{padding:12px 14px;border-bottom:1px solid #313244}
+.mcdc-sec h3{color:#cba6f7;font-size:11px;font-weight:bold;text-transform:uppercase;letter-spacing:.6px;margin-bottom:9px}
+.full-fn-tbl{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:8px}
+.full-fn-tbl th{background:#313244;color:#6c7086;padding:5px 6px;text-align:center;font-size:10px;text-transform:uppercase}
+.full-fn-tbl td{padding:5px 6px;border:1px solid #313244;text-align:center;font-size:11px}
+.full-fn-tbl .dcol{color:#89b4fa;font-weight:bold}
+.covered-cell{background:#1a3d1a;color:#a6e3a1}
+.missing-cell{background:#2d1a1a;color:#f38ba8}
+.cb-row{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.cb-lbl{font-size:11px;color:#a6adc8;min-width:105px;font-weight:600}
+.cb-wrap{flex:1;height:10px;background:#313244;border-radius:5px;overflow:hidden}
+.cb-fill{height:100%;border-radius:5px;transition:width .4s}
+.cb-fill.sc2{background:linear-gradient(90deg,#a6e3a1,#94e2d5)}
+.cb-fill.bc2{background:#89b4fa}
+.cb-fill.mc2{background:#cba6f7}
+.cb-pct{font-size:11px;font-weight:bold;min-width:32px;text-align:right}
+.cb-pct.sc2{color:#a6e3a1}.cb-pct.bc2{color:#89b4fa}.cb-pct.mc2{color:#cba6f7}
+</style>
+</head>
+<body>
+
+<header>
+  <div><h1>White-Box Testing – getDiscount()</h1></div>
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="cfg" onclick="switchTab('cfg')">📊 CFG &amp; Path</button>
+    <button class="tab-btn" data-tab="sc"  onclick="switchTab('sc')">📋 Statement Coverage</button>
+    <button class="tab-btn" data-tab="mcdc" onclick="switchTab('mcdc')">🎯 MC/DC</button>
+  </div>
+  <span class="badge">SWT302</span>
+</header>
+
+<!-- ══════════ TAB 1: CFG ══════════ -->
+<div id="tab-cfg" class="tab-content active">
+<div class="cfg-wrap">
+<h2>Control Flow Graph | N=11 E=14 CC=5</h2>
+<svg id="cfg" viewBox="0 0 820 560" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <marker id="arr"  markerWidth="9" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0,9 3.5,0 7" fill="#6c7086"/></marker>
+  <marker id="arrT" markerWidth="9" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0,9 3.5,0 7" fill="#4ade80"/></marker>
+  <marker id="arrF" markerWidth="9" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0,9 3.5,0 7" fill="#f87171"/></marker>
+</defs>
+<g id="ge0"><line x1="390" y1="52" x2="390" y2="84" stroke="#6c7086" stroke-width="1.5" marker-end="url(#arr)"/></g>
+<g id="ge1"><line x1="328" y1="112" x2="170" y2="191" stroke="#4ade80" stroke-width="1.5" marker-end="url(#arrT)"/><text x="237" y="143" fill="#4ade80" font-size="13" font-weight="bold">T</text></g>
+<g id="ge2"><line x1="452" y1="112" x2="610" y2="191" stroke="#f87171" stroke-width="1.5" marker-end="url(#arrF)"/><text x="536" y="143" fill="#f87171" font-size="13" font-weight="bold">F</text></g>
+<g id="ge3"><line x1="115" y1="215" x2="76" y2="305" stroke="#4ade80" stroke-width="1.5" marker-end="url(#arrT)"/><text x="78" y="258" fill="#4ade80" font-size="13" font-weight="bold">T</text></g>
+<g id="ge4"><line x1="225" y1="215" x2="262" y2="305" stroke="#f87171" stroke-width="1.5" marker-end="url(#arrF)"/><text x="254" y="258" fill="#f87171" font-size="13" font-weight="bold">F</text></g>
+<g id="ge5"><path d="M 76 335 L 76 468 L 390 468 L 390 493" stroke="#6c7086" stroke-width="1.5" fill="none" marker-end="url(#arr)"/></g>
+<g id="ge6"><path d="M 262 335 L 262 468 L 390 468 L 390 493" stroke="#6c7086" stroke-width="1.5" fill="none" marker-end="url(#arr)"/></g>
+<g id="ge7"><line x1="555" y1="215" x2="516" y2="305" stroke="#4ade80" stroke-width="1.5" marker-end="url(#arrT)"/><text x="518" y="258" fill="#4ade80" font-size="13" font-weight="bold">T</text></g>
+<g id="ge8"><line x1="665" y1="215" x2="680" y2="294" stroke="#f87171" stroke-width="1.5" marker-end="url(#arrF)"/><text x="682" y="253" fill="#f87171" font-size="13" font-weight="bold">F</text></g>
+<g id="ge9"><path d="M 516 335 L 516 468 L 390 468 L 390 493" stroke="#6c7086" stroke-width="1.5" fill="none" marker-end="url(#arr)"/></g>
+<g id="ge10"><line x1="614" y1="322" x2="624" y2="410" stroke="#4ade80" stroke-width="1.5" marker-end="url(#arrT)"/><text x="596" y="369" fill="#4ade80" font-size="13" font-weight="bold">T</text></g>
+<g id="ge11"><line x1="746" y1="322" x2="760" y2="410" stroke="#f87171" stroke-width="1.5" marker-end="url(#arrF)"/><text x="754" y="369" fill="#f87171" font-size="13" font-weight="bold">F</text></g>
+<g id="ge12"><path d="M 624 440 L 624 468 L 390 468 L 390 493" stroke="#6c7086" stroke-width="1.5" fill="none" marker-end="url(#arr)"/></g>
+<g id="ge13"><path d="M 760 440 L 760 468 L 390 468 L 390 493" stroke="#6c7086" stroke-width="1.5" fill="none" marker-end="url(#arr)"/></g>
+<line x1="76" y1="468" x2="760" y2="468" stroke="#313244" stroke-width="1" stroke-dasharray="4 4"/>
+<g id="gn0"><ellipse cx="390" cy="30" rx="68" ry="22" fill="#1c5c1c" stroke="#4ade80" stroke-width="1.5"/><text x="390" y="35" text-anchor="middle" fill="white" font-size="13" font-weight="bold">Entry</text></g>
+<g id="gn1"><polygon points="390,84 452,112 390,140 328,112" fill="#14397a" stroke="#89b4fa" stroke-width="1.5"/><text x="390" y="108" text-anchor="middle" fill="white" font-size="11">age &lt; 18 ?</text><text x="390" y="124" text-anchor="middle" fill="#585b70" font-size="9">[N1]</text></g>
+<g id="gn2"><polygon points="170,191 225,215 170,239 115,215" fill="#14397a" stroke="#89b4fa" stroke-width="1.5"/><text x="170" y="212" text-anchor="middle" fill="white" font-size="10">isStudent ?</text><text x="170" y="226" text-anchor="middle" fill="#585b70" font-size="9">[N2]</text></g>
+<g id="gn3"><rect x="32" y="305" width="88" height="30" rx="4" fill="#6b3300" stroke="#fab387" stroke-width="1.5"/><text x="76" y="320" text-anchor="middle" fill="white" font-size="11" font-weight="bold">"30%"</text><text x="76" y="331" text-anchor="middle" fill="#585b70" font-size="9">[N3]</text></g>
+<g id="gn4"><rect x="218" y="305" width="88" height="30" rx="4" fill="#6b3300" stroke="#fab387" stroke-width="1.5"/><text x="262" y="320" text-anchor="middle" fill="white" font-size="11" font-weight="bold">"10%"</text><text x="262" y="331" text-anchor="middle" fill="#585b70" font-size="9">[N4]</text></g>
+<g id="gn5"><polygon points="610,191 665,215 610,239 555,215" fill="#14397a" stroke="#89b4fa" stroke-width="1.5"/><text x="610" y="212" text-anchor="middle" fill="white" font-size="10">age ≥ 60 ?</text><text x="610" y="226" text-anchor="middle" fill="#585b70" font-size="9">[N5]</text></g>
+<g id="gn6"><rect x="472" y="305" width="88" height="30" rx="4" fill="#6b3300" stroke="#fab387" stroke-width="1.5"/><text x="516" y="320" text-anchor="middle" fill="white" font-size="11" font-weight="bold">"20%"</text><text x="516" y="331" text-anchor="middle" fill="#585b70" font-size="9">[N6]</text></g>
+<g id="gn7"><polygon points="680,294 746,322 680,350 614,322" fill="#14397a" stroke="#89b4fa" stroke-width="1.5"/><text x="680" y="316" text-anchor="middle" fill="white" font-size="9.5">amount &gt; 1M</text><text x="680" y="329" text-anchor="middle" fill="white" font-size="9.5">&amp;&amp; isStudent ?</text><text x="680" y="343" text-anchor="middle" fill="#585b70" font-size="8">[N7]</text></g>
+<g id="gn8"><rect x="580" y="410" width="88" height="30" rx="4" fill="#6b3300" stroke="#fab387" stroke-width="1.5"/><text x="624" y="425" text-anchor="middle" fill="white" font-size="11" font-weight="bold">"15%"</text><text x="624" y="436" text-anchor="middle" fill="#585b70" font-size="9">[N8]</text></g>
+<g id="gn9"><rect x="716" y="410" width="88" height="30" rx="4" fill="#6b3300" stroke="#fab387" stroke-width="1.5"/><text x="760" y="425" text-anchor="middle" fill="white" font-size="11" font-weight="bold">"0%"</text><text x="760" y="436" text-anchor="middle" fill="#585b70" font-size="9">[N9]</text></g>
+<g id="gn10"><ellipse cx="390" cy="515" rx="68" ry="22" fill="#1c5c1c" stroke="#4ade80" stroke-width="1.5"/><text x="390" y="520" text-anchor="middle" fill="white" font-size="13" font-weight="bold">Exit</text></g>
+<text x="10" y="553" fill="#45475a" font-size="10">E=14 | N=11 | P=1 | CC = 14−11+2 = 5</text>
+</svg>
+</div>
+<div class="panel">
+  <div class="sec">
+    <h3>📐 Cyclomatic Complexity</h3>
+    <table class="cc-tbl">
+      <tr><td class="lbl">E – số cạnh</td><td class="val">14</td></tr>
+      <tr><td class="lbl">N – số nút</td><td class="val">11</td></tr>
+      <tr><td class="lbl">P – components</td><td class="val">1</td></tr>
+      <tr><td class="lbl">CC = E−N+2P</td><td class="val" style="color:#a6e3a1">5</td></tr>
+    </table>
+    <div class="formula">CC = 14−11+2 = <strong>5</strong>
+→ Tối thiểu <strong>5 @Test</strong> (Path Coverage)
+→ TC1–TC5 cover đủ ✅</div>
+  </div>
+  <div class="sec">
+    <h3>🛤 5 đường đi – nhấn để highlight</h3>
+    <button class="pbtn" onclick="cfgPick(1)" id="bp1" style="--pc:#a6e3a1"><span class="pid" style="color:#a6e3a1">P1</span>age&lt;18 ∧ isStudent=true<span class="pres" style="background:#a6e3a1">"30%"</span><div class="pnodes">N0→N1[T]→N2[T]→N3→N10</div><div><span class="ptc">TC1: youngStudent</span></div></button>
+    <button class="pbtn" onclick="cfgPick(2)" id="bp2" style="--pc:#fab387"><span class="pid" style="color:#fab387">P2</span>age&lt;18 ∧ isStudent=false<span class="pres" style="background:#fab387">"10%"</span><div class="pnodes">N0→N1[T]→N2[F]→N4→N10</div><div><span class="ptc">TC2: youngNonStudent</span></div></button>
+    <button class="pbtn" onclick="cfgPick(3)" id="bp3" style="--pc:#89b4fa"><span class="pid" style="color:#89b4fa">P3</span>age≥18 ∧ age≥60<span class="pres" style="background:#89b4fa">"20%"</span><div class="pnodes">N0→N1[F]→N5[T]→N6→N10</div><div><span class="ptc">TC3: senior</span></div></button>
+    <button class="pbtn" onclick="cfgPick(4)" id="bp4" style="--pc:#f9e2af"><span class="pid" style="color:#f9e2af">P4</span>18≤age&lt;60 ∧ amt&gt;1M ∧ isStu=T<span class="pres" style="background:#f9e2af">"15%"</span><div class="pnodes">N0→N1[F]→N5[F]→N7[T]→N8→N10</div><div><span class="ptc">TC4: studentHighSpender</span></div></button>
+    <button class="pbtn" onclick="cfgPick(5)" id="bp5" style="--pc:#cba6f7"><span class="pid" style="color:#cba6f7">P5</span>18≤age&lt;60 ∧ ¬(amt&gt;1M∧isStu)<span class="pres" style="background:#cba6f7">"0%"</span><div class="pnodes">N0→N1[F]→N5[F]→N7[F]→N9→N10</div><div><span class="ptc">TC5: normalUser</span></div></button>
+    <button class="rbtn" onclick="cfgReset()">↺ Xóa highlight</button>
+  </div>
+  <div class="sec">
+    <h3>📊 Path Coverage Tracker</h3>
+    <div class="cinfo">Đã check: <span class="cpct" id="cpct">0 / 5</span></div>
+    <div class="cbar-bg"><div class="cbar-fill" id="cbar" style="width:0%"></div></div>
+    <div class="cinfo" id="clabel" style="color:#585b70">Nhấn P1–P5 để kiểm tra →</div>
+    <button class="rbtn" onclick="cfgCheckAll()" style="color:#a6e3a1;border-color:#a6e3a1;margin-top:6px">✓ Xem tất cả (100%)</button>
+    <button class="rbtn" onclick="cfgReset()">↺ Reset</button>
+  </div>
+  <div class="sec">
+    <h3>📄 Source Code</h3>
+    <div class="code-ref"><span class="nd">[N1]</span> <span class="kw">if</span> (age &lt; 18) {
+  <span class="nd">[N2]</span> <span class="kw">return</span> isStudent
+         ? <span class="str">"30%"</span> <span class="cm">// N3</span>
+         : <span class="str">"10%"</span>; <span class="cm">// N4</span>
+} <span class="nd">[N5]</span> <span class="kw">else if</span> (age &gt;= 60) {
+  <span class="kw">return</span> <span class="str">"20%"</span>; <span class="cm">// N6</span>
+} <span class="nd">[N7]</span> <span class="kw">else if</span> (totalAmount &gt; 1_000_000
+         &amp;&amp; isStudent) {
+  <span class="kw">return</span> <span class="str">"15%"</span>; <span class="cm">// N8</span>
+}
+<span class="kw">return</span> <span class="str">"0%"</span>; <span class="cm">// N9</span></div>
+  </div>
+  <div class="sec">
+    <h3>Chú thích</h3>
+    <div class="legend">
+      <span class="dot" style="background:#1c5c1c;border:1px solid #4ade80;border-radius:50%"></span>Entry/Exit<br>
+      <span class="dot" style="background:#14397a;border:1px solid #89b4fa;transform:rotate(45deg)"></span>Decision node<br>
+      <span class="dot" style="background:#6b3300;border:1px solid #fab387"></span>Return node<br>
+      <span style="color:#4ade80;font-weight:bold">─T─</span> True &nbsp; <span style="color:#f87171;font-weight:bold">─F─</span> False
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ══════════ TAB 2: SC ══════════ -->
+<div id="tab-sc" class="tab-content">
+<div class="sc-layout">
+  <div class="sc-code-panel">
+    <div class="sc-code-hdr">
+      <span style="color:#f38ba8">●</span><span style="color:#fab387">●</span><span style="color:#a6e3a1">●</span>
+      <span class="fname">DiscountService.java</span>
+      <span style="margin-left:auto">Tổng: <strong style="color:#cdd6f4">7</strong> statements</span>
+    </div>
+    <div class="sc-code-body" id="scCodeBody"></div>
+    <div class="sc-chips-row">
+      <h5>Statements đã phủ</h5>
+      <div class="sc-chip-row" id="scChipRow"></div>
+    </div>
+    <div class="sc-footer">
+      <span class="lbl">Statement Coverage</span>
+      <div class="bar-wrap"><div class="bar-fill sc" id="scBar"></div></div>
+      <span class="sc-num" id="scNum" style="color:#f38ba8">0 / 7</span>
+    </div>
+  </div>
+  <div class="sc-ctrl">
+    <div class="sc-sec">
+      <h3>Nhập Test Case</h3>
+      <div class="frow"><label>age</label><input type="number" id="scAge" placeholder="vd: 15" min="0" max="120"></div>
+      <div class="frow"><label>isStudent</label><select id="scStudent"><option value="true">true</option><option value="false">false</option></select></div>
+      <div class="frow"><label>totalAmount</label><input type="number" id="scAmount" placeholder="vd: 500000" min="0"></div>
+      <div class="sc-err" id="scErr">⚠ Nhập đủ age và totalAmount</div>
+      <button class="sc-btn-run" onclick="scRunTest()">▶ Chạy Test Case</button>
+      <button class="sc-btn-reset" onclick="scReset()">↺ Reset về 0</button>
+    </div>
+    <div class="sc-sec">
+      <h3>Test Case mẫu</h3>
+      <div class="sc-tc-grid">
+        <button class="sc-btn-preset" onclick="scPreset(15,true,500000)"><strong>TC1</strong>age=15,SV=T,500K</button>
+        <button class="sc-btn-preset" onclick="scPreset(15,false,500000)"><strong>TC2</strong>age=15,SV=F,500K</button>
+        <button class="sc-btn-preset" onclick="scPreset(65,false,200000)"><strong>TC3</strong>age=65,200K</button>
+        <button class="sc-btn-preset" onclick="scPreset(22,true,1500000)"><strong>TC4</strong>age=22,SV=T,1.5M</button>
+        <button class="sc-btn-preset" onclick="scPreset(30,false,500000)" style="grid-column:1/-1"><strong>TC5</strong>age=30,SV=F,500K</button>
+      </div>
+      <button class="sc-btn-scen orange" onclick="scScenario('sc100')"><strong>🎯 SC=100% nhưng BC &lt; 100%</strong>TC1+TC3+TC4+TC5 → bỏ sót nhánh ternary</button>
+      <button class="sc-btn-scen green" onclick="scScenario('full')"><strong>✅ SC=100% VÀ BC=100%</strong>Đủ 5 TC → cả hai đạt</button>
+    </div>
+    <div class="sc-sec">
+      <h3>So sánh SC vs BC</h3>
+      <div class="sc-metric-row">
+        <span class="sc-m-lbl">Statement (SC)</span>
+        <div class="bar-wrap"><div class="bar-fill sc" id="scBar2"></div></div>
+        <span class="sc-m-pct sc" id="scPct">0%</span>
+      </div>
+      <div class="sc-metric-row">
+        <span class="sc-m-lbl">Branch (BC)</span>
+        <div class="bar-wrap"><div class="bar-fill bc" id="bcBar"></div></div>
+        <span class="sc-m-pct bc" id="bcPct">0%</span>
+      </div>
+      <div style="font-size:10.5px;color:#45475a;margin-bottom:5px">8 nhánh (B4⚠️ = ternary khi age&lt;18):</div>
+      <div class="b-grid" id="scBGrid"></div>
+      <div class="sc-insight" id="scInsight">
+        <div class="ititle">⚠️ Giới hạn SC phát hiện!</div>
+        <p>SC = <strong>100%</strong> nhưng BC chưa 100%.<br><strong>B4 bị bỏ sót</strong>: nhánh <code>isStudent=false</code> trong ternary khi <code>age&lt;18</code>.<br>✏️ Thêm TC2 để phủ hết!</p>
+      </div>
+    </div>
+    <div class="sc-sec">
+      <h3>Lịch sử chạy</h3>
+      <div class="hist-empty" id="scHistEmpty">Chưa có test case nào.</div>
+      <table class="hist-tbl" id="scHistTbl" style="display:none">
+        <thead><tr><th>#</th><th>age</th><th>isSt.</th><th>amount</th><th>KQ</th><th>Stmts</th></tr></thead>
+        <tbody id="scHistBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ══════════ TAB 3: MC/DC ══════════ -->
+<div id="tab-mcdc" class="tab-content">
+<div class="mcdc-layout">
+  <div class="mcdc-left">
+    <div class="mcdc-hero">
+      <h2>🎯 Modified Condition/Decision Coverage (MC/DC)</h2>
+      <p>Mỗi <strong>điều kiện</strong> trong quyết định phức hợp phải <strong>ảnh hưởng độc lập</strong> đến kết quả quyết định đó. Dùng trong hàng không (DO-178C), y tế (IEC 62304), ô tô (ISO 26262).</p>
+      <div class="formula">Yêu cầu: với mỗi condition C trong decision D, phải có cặp test (T_a, T_b) sao cho:
+  • C thay đổi (T→F hoặc F→T)
+  • Tất cả condition khác <u>giữ nguyên</u>
+  • Kết quả D <u>thay đổi theo</u>  → MC/DC cần n+1 tests cho n conditions</div>
+    </div>
+
+    <div class="cond-vis">
+      <h3>🔬 Phân tích D4: điều kiện phức hợp (compound condition)</h3>
+      <div style="font-family:monospace;font-size:13px;background:#1e1e2e;padding:10px 14px;border-radius:6px;margin-bottom:12px;color:#cdd6f4">} <span style="color:#cba6f7">else if</span> (<span style="color:#fab387">totalAmount &gt; 1_000_000</span> &amp;&amp; <span style="color:#89b4fa">isStudent</span>) {</div>
+      <div class="cond-row">
+        <div class="cond-box" id="mcdcC1"><div class="cid">C1 (điều kiện 1)</div><div class="cexpr" style="color:#fab387">totalAmount &gt; 1_000_000</div><div class="cval" id="mcdcC1val">?</div></div>
+        <div class="cond-op">AND</div>
+        <div class="cond-box" id="mcdcC2"><div class="cid">C2 (điều kiện 2)</div><div class="cexpr" style="color:#89b4fa">isStudent</div><div class="cval" id="mcdcC2val">?</div></div>
+        <div class="cond-op">=</div>
+        <div class="cond-result" id="mcdcD4"><div class="rid">D4 = C1 AND C2</div><div class="rval" id="mcdcD4val">?</div></div>
+      </div>
+    </div>
+
+    <div class="tt-wrap">
+      <h3>📋 Bảng chân trị D4 – tất cả 4 tổ hợp</h3>
+      <table class="tt">
+        <thead><tr><th>Test</th><th>C1: amount&gt;1M</th><th>C2: isStudent</th><th>D4 = C1 AND C2</th><th>Bộ đầu vào mẫu</th></tr></thead>
+        <tbody>
+          <tr id="ttT1"><td class="t-id">T1</td><td class="t-false">FALSE</td><td class="t-false">FALSE</td><td class="d-false">FALSE</td><td style="font-size:11px;color:#45475a">age=22, SV=F, 500K</td></tr>
+          <tr id="ttT2"><td class="t-id">T2 ⭐</td><td class="t-false">FALSE</td><td class="t-true">TRUE</td><td class="d-false">FALSE</td><td style="font-size:11px;color:#45475a">age=22, SV=T, 500K</td></tr>
+          <tr id="ttT3"><td class="t-id">T3 ⭐</td><td class="t-true">TRUE</td><td class="t-false">FALSE</td><td class="d-false">FALSE</td><td style="font-size:11px;color:#45475a">age=22, SV=F, 1.5M</td></tr>
+          <tr id="ttT4"><td class="t-id">T4 ⭐</td><td class="t-true">TRUE</td><td class="t-true">TRUE</td><td class="d-true">TRUE</td><td style="font-size:11px;color:#45475a">age=22, SV=T, 1.5M (=TC4)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div style="background:#181825;border:1px solid #313244;border-radius:8px;padding:14px;margin-bottom:14px">
+      <h3 style="color:#89b4fa;font-size:.82rem;text-transform:uppercase;letter-spacing:.4px;margin-bottom:10px">🔍 Chứng minh tính độc lập – nhấn để xem</h3>
+      <div class="indep-btns">
+        <button class="indep-btn" id="indepC1Btn" onclick="showIndep('c1')"><strong>C1 ảnh hưởng độc lập</strong><br><span style="font-size:10.5px">C2 cố định, C1 thay đổi → D4 thay đổi</span></button>
+        <button class="indep-btn" id="indepC2Btn" onclick="showIndep('c2')"><strong>C2 ảnh hưởng độc lập</strong><br><span style="font-size:10.5px">C1 cố định, C2 thay đổi → D4 thay đổi</span></button>
+      </div>
+      <div class="indep-explain" id="indepExC1">
+        <strong style="color:#a6e3a1">C1 ảnh hưởng độc lập — cặp chứng minh: T2 ↔ T4</strong>
+        <div class="pair-row">T2: C1=<span class="changed">FALSE</span>, C2=<span class="same">TRUE</span>  → D4=<span class="diff">FALSE</span><br>T4: C1=<span class="changed">TRUE</span>,  C2=<span class="same">TRUE</span>  → D4=<span class="diff">TRUE</span><br><span style="color:#fab387;font-size:11px">→ C2 giữ nguyên (TRUE), C1 đổi F→T, D4 đổi F→T ✓</span></div>
+      </div>
+      <div class="indep-explain" id="indepExC2">
+        <strong style="color:#89b4fa">C2 ảnh hưởng độc lập — cặp chứng minh: T3 ↔ T4</strong>
+        <div class="pair-row">T3: C1=<span class="same">TRUE</span>, C2=<span class="changed">FALSE</span> → D4=<span class="diff">FALSE</span><br>T4: C1=<span class="same">TRUE</span>, C2=<span class="changed">TRUE</span>  → D4=<span class="diff">TRUE</span><br><span style="color:#fab387;font-size:11px">→ C1 giữ nguyên (TRUE), C2 đổi F→T, D4 đổi F→T ✓</span></div>
+      </div>
+    </div>
+
+    <div class="mcdc-set">
+      <h4>🎯 Tập test MC/DC tối thiểu cho D4: chỉ cần 3 test (n+1 = 2+1 = 3)</h4>
+      <div class="set-row">
+        <span class="test-chip">T1 (C1=F,C2=F) — không cần</span>
+        <span class="test-chip selected">T2 (C1=F,C2=T) ⭐</span>
+        <span class="test-chip selected">T3 (C1=T,C2=F) ⭐</span>
+        <span class="test-chip selected">T4 (C1=T,C2=T) ⭐</span>
+      </div>
+      <p>T1 không chứng minh độc lập của bất kỳ condition nào → không cần thiết cho MC/DC.<br><span style="color:#cba6f7">💡 Nguyên tắc: MC/DC cần n+1 tests cho n conditions trong cùng 1 decision.</span></p>
+    </div>
+  </div>
+
+  <div class="mcdc-right">
+    <div class="mcdc-sec">
+      <h3>Toàn bộ hàm getDiscount()</h3>
+      <div style="font-size:11px;color:#a6adc8;margin-bottom:8px;line-height:1.6">4 quyết định D1–D4. MC/DC cần kiểm tra <strong>từng condition</strong> ảnh hưởng độc lập.</div>
+      <table class="full-fn-tbl">
+        <thead><tr><th>Decision</th><th>Condition</th><th>TC chứng minh</th><th>Cặp</th></tr></thead>
+        <tbody>
+          <tr><td class="dcol">D1</td><td>age &lt; 18</td><td class="covered-cell">TC1 vs TC3</td><td style="font-size:10px;color:#a6adc8">T↔F</td></tr>
+          <tr><td class="dcol">D2</td><td>isStudent (ternary)</td><td class="covered-cell">TC1 vs TC2</td><td style="font-size:10px;color:#a6adc8">T↔F</td></tr>
+          <tr><td class="dcol">D3</td><td>age ≥ 60</td><td class="covered-cell">TC3 vs TC4</td><td style="font-size:10px;color:#a6adc8">T↔F</td></tr>
+          <tr><td class="dcol" rowspan="2">D4</td><td>amount&gt;1M (C1)</td><td class="missing-cell">TC_new1 ⚠️</td><td style="font-size:10px;color:#a6adc8">T2↔T4</td></tr>
+          <tr><td>isStudent (C2)</td><td class="missing-cell">TC_new2 ⚠️</td><td style="font-size:10px;color:#a6adc8">T3↔T4</td></tr>
+        </tbody>
+      </table>
+      <div style="background:#2d1b4a;border:1px solid #cba6f7;border-radius:6px;padding:9px;margin-top:8px;font-size:11.5px;color:#a6adc8;line-height:1.7">
+        <strong style="color:#cba6f7">2 test case bổ sung cho MC/DC đầy đủ:</strong><br>
+        TC_new1: age=22, SV=<strong style="color:#89b4fa">true</strong>, amount=<strong style="color:#fab387">500K</strong> → D4=FALSE (T2)<br>
+        TC_new2: age=22, SV=<strong style="color:#f38ba8">false</strong>, amount=<strong style="color:#fab387">1.5M</strong> → D4=FALSE (T3)
+      </div>
+    </div>
+    <div class="mcdc-sec">
+      <h3>So sánh mức độ khắt khe</h3>
+      <div style="font-size:11px;color:#a6adc8;margin-bottom:8px">Số test case tối thiểu cho getDiscount():</div>
+      <div class="cb-row"><span class="cb-lbl">SC (100%)</span><div class="cb-wrap"><div class="cb-fill sc2" style="width:57%"></div></div><span class="cb-pct sc2">4 TCs</span></div>
+      <div class="cb-row"><span class="cb-lbl">BC/Path (100%)</span><div class="cb-wrap"><div class="cb-fill bc2" style="width:71%"></div></div><span class="cb-pct bc2">5 TCs</span></div>
+      <div class="cb-row"><span class="cb-lbl">MC/DC (đầy đủ)</span><div class="cb-wrap"><div class="cb-fill mc2" style="width:100%"></div></div><span class="cb-pct mc2">7 TCs</span></div>
+      <div style="font-size:11px;color:#a6adc8;margin-top:8px;line-height:1.6;background:#1e1e2e;border-radius:6px;padding:8px">
+        <strong style="color:#a6e3a1">SC</strong>: 4 TC, bỏ sót nhánh ternary<br>
+        <strong style="color:#89b4fa">BC (Path)</strong>: CC=5 → 5 TC, phủ mọi nhánh<br>
+        <strong style="color:#cba6f7">MC/DC</strong>: 5+2=7 TC, chứng minh từng condition độc lập
+      </div>
+    </div>
+    <div class="mcdc-sec">
+      <h3>Khi nào dùng MC/DC?</h3>
+      <div style="font-size:11.5px;color:#a6adc8;line-height:1.9">
+        🛩️ <strong style="color:#cdd6f4">DO-178C</strong> – phần mềm hàng không<br>
+        🏥 <strong style="color:#cdd6f4">IEC 62304</strong> – phần mềm y tế<br>
+        🚗 <strong style="color:#cdd6f4">ISO 26262</strong> – phần mềm ô tô<br>
+        ☢️ <strong style="color:#cdd6f4">IEC 61508</strong> – safety-critical<br><br>
+        Trong SWP391: <strong style="color:#a6e3a1">BC (100%)</strong> đủ bảo vệ logic nghiệp vụ.
+      </div>
+    </div>
+    <div class="mcdc-sec">
+      <h3>Công thức tổng quát</h3>
+      <div style="font-family:monospace;font-size:11px;background:#1e1e2e;border:1px solid #313244;border-radius:6px;padding:10px;line-height:1.9;color:#cdd6f4">
+        <span style="color:#45475a">// 1 decision có n conditions:</span><br>
+        MC/DC_min = n + 1<br><br>
+        D4 (n=2): MC/DC = <strong style="color:#cba6f7">3</strong> tests<br><br>
+        <span style="color:#45475a">// Toàn hàm (overlap tests):</span><br>
+        getDiscount(): <strong style="color:#cba6f7">7</strong> tests
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+// ── Tab switching ──────────────────────────────────────
+function switchTab(name){
+  document.querySelectorAll('.tab-content').forEach(t=>{t.classList.remove('active');t.style.display='none';});
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  const el=document.getElementById('tab-'+name);
+  el.classList.add('active');el.style.display='flex';
+  document.querySelector('[data-tab="'+name+'"]').classList.add('active');
+}
+
+// ── CFG ───────────────────────────────────────────────
+const CFG_PATHS={
+  1:{nodes:['gn0','gn1','gn2','gn3','gn10'],edges:['ge0','ge1','ge3','ge5'],color:'#a6e3a1'},
+  2:{nodes:['gn0','gn1','gn2','gn4','gn10'],edges:['ge0','ge1','ge4','ge6'],color:'#fab387'},
+  3:{nodes:['gn0','gn1','gn5','gn6','gn10'],edges:['ge0','ge2','ge7','ge9'],color:'#89b4fa'},
+  4:{nodes:['gn0','gn1','gn5','gn7','gn8','gn10'],edges:['ge0','ge2','ge8','ge10','ge12'],color:'#f9e2af'},
+  5:{nodes:['gn0','gn1','gn5','gn7','gn9','gn10'],edges:['ge0','ge2','ge8','ge11','ge13'],color:'#cba6f7'},
+};
+const cfgON={},cfgOE={};
+document.querySelectorAll('[id^="gn"]').forEach(g=>{const s=g.querySelector('polygon,ellipse,rect');if(s)cfgON[g.id]={fill:s.getAttribute('fill'),stroke:s.getAttribute('stroke')};});
+document.querySelectorAll('[id^="ge"]').forEach(g=>{const s=g.querySelector('line,path');if(s)cfgOE[g.id]={stroke:s.getAttribute('stroke'),sw:s.getAttribute('stroke-width')};});
+const cfgCov=new Set();
+function cfgReset(){
+  document.querySelectorAll('[id^="gn"]').forEach(g=>{const s=g.querySelector('polygon,ellipse,rect');if(s&&cfgON[g.id]){s.setAttribute('fill',cfgON[g.id].fill);s.setAttribute('stroke',cfgON[g.id].stroke);s.setAttribute('stroke-width','1.5');s.style.filter='';}});
+  document.querySelectorAll('[id^="ge"]').forEach(g=>{const s=g.querySelector('line,path');if(s&&cfgOE[g.id]){s.setAttribute('stroke',cfgOE[g.id].stroke);s.setAttribute('stroke-width',cfgOE[g.id].sw);}});
+  document.querySelectorAll('.pbtn').forEach(b=>b.classList.remove('on'));
+}
+function cfgPick(p){
+  cfgReset();const def=CFG_PATHS[p],col=def.color;
+  def.nodes.forEach(id=>{const g=document.getElementById(id);if(!g)return;const s=g.querySelector('polygon,ellipse,rect');if(s){s.setAttribute('fill',col+'33');s.setAttribute('stroke',col);s.setAttribute('stroke-width','3');s.style.filter=`drop-shadow(0 0 6px ${col})`;}});
+  def.edges.forEach(id=>{const g=document.getElementById(id);if(!g)return;const s=g.querySelector('line,path');if(s){s.setAttribute('stroke',col);s.setAttribute('stroke-width','3');}});
+  document.getElementById('bp'+p).classList.add('on');
+  cfgCov.add(p);cfgUpdateCov();
+}
+function cfgCheckAll(){[1,2,3,4,5].forEach(p=>cfgCov.add(p));cfgUpdateCov();let i=1;const cy=setInterval(()=>{cfgPick(i++);if(i>5)clearInterval(cy);},400);}
+function cfgUpdateCov(){
+  const n=cfgCov.size;
+  document.getElementById('cpct').textContent=n+' / 5';
+  document.getElementById('cbar').style.width=(n*20)+'%';
+  const lbl=document.getElementById('clabel');
+  if(n===5){lbl.style.color='#a6e3a1';lbl.textContent='✅ Path Coverage = 100%!';}
+  else{lbl.style.color='#fab387';lbl.textContent=`Còn ${5-n} đường chưa kiểm tra`;}
+}
+
+// ── SC ────────────────────────────────────────────────
+const SC_STMTS=[{id:'S1',line:20},{id:'S2',line:21,ternary:true},{id:'S3',line:22},{id:'S4',line:23},{id:'S5',line:24},{id:'S6',line:25},{id:'S7',line:27}];
+const SC_BRANCHES=[{id:'B1',cond:'D1=T'},{id:'B2',cond:'D1=F'},{id:'B3',cond:'D2=T'},{id:'B4',cond:'D2=F',critical:true},{id:'B5',cond:'D3=T'},{id:'B6',cond:'D3=F'},{id:'B7',cond:'D4=T'},{id:'B8',cond:'D4=F'}];
+const SC_CODE=[
+  [17,'<span class="sc-kw">public class</span> DiscountService {',null],
+  [18,'',null],
+  [19,'  <span class="sc-kw">public</span> String getDiscount(int age, boolean isStudent, double totalAmount) {',null],
+  [20,'    <span class="sc-kw">if</span> (age <span class="sc-op">&lt;</span> <span class="sc-num">18</span>) {','S1'],
+  [21,'      <span class="sc-kw">return</span> isStudent <span class="sc-op">?</span> <span class="sc-str">"30%"</span> <span class="sc-op">:</span> <span class="sc-str">"10%"</span>;','S2',true],
+  [22,'    } <span class="sc-kw">else if</span> (age <span class="sc-op">&gt;=</span> <span class="sc-num">60</span>) {','S3'],
+  [23,'      <span class="sc-kw">return</span> <span class="sc-str">"20%"</span>;','S4'],
+  [24,'    } <span class="sc-kw">else if</span> (totalAmount <span class="sc-op">&gt;</span> <span class="sc-num">1_000_000</span> <span class="sc-op">&amp;&amp;</span> isStudent) {','S5'],
+  [25,'      <span class="sc-kw">return</span> <span class="sc-str">"15%"</span>;','S6'],
+  [26,'    }',null],
+  [27,'    <span class="sc-kw">return</span> <span class="sc-str">"0%"</span>;','S7'],
+  [28,'  }',null],[29,'}',null],
+];
+let scCovS=new Set(),scCovB=new Set(),scXCnt={},scHist=[],scTcN=0;
+
+function scRenderCode(){
+  document.getElementById('scCodeBody').innerHTML=SC_CODE.map(([n,html,sid,ternary])=>{
+    const isS=!!sid;
+    const badge=isS?`<span class="sc-sbadge" id="scBadge-${sid}">${sid}</span>`:'';
+    const xcnt=isS?`<span class="sc-xcnt" id="scXcnt-${sid}">0</span>`:'';
+    const ann=ternary?'<span class="ternary-ann">← ⚠️ 1 stmt, 2 branches</span>':'';
+    return`<div class="sc-line${isS?'':' no-stmt'}" id="scLine-${n}"><span class="sc-ln">${n}</span><span class="sc-sb-wrap">${badge}</span><span class="sc-lcode">${html}</span>${ann}${xcnt}</div>`;
+  }).join('');
+}
+function scRenderChips(){
+  document.getElementById('scChipRow').innerHTML=SC_STMTS.map(s=>`<div class="sc-chip" id="scChip-${s.id}"><div class="sid">${s.id}</div><div class="sico" id="scSico-${s.id}">○</div></div>`).join('');
+}
+function scRenderBranches(){
+  document.getElementById('scBGrid').innerHTML=SC_BRANCHES.map(b=>`<div class="bchip${b.critical?' critical':''}" id="scBChip-${b.id}"><div class="bid">${b.id}</div><div class="bcond">${b.cond}</div><div class="bico" id="scBico-${b.id}">○</div></div>`).join('');
+}
+function scExec(age,isSt,amt){
+  const s=[],b=[];let r;
+  s.push('S1');
+  if(age<18){b.push('B1');s.push('S2');if(isSt){b.push('B3');r='30%';}else{b.push('B4');r='10%';}}
+  else{b.push('B2');s.push('S3');if(age>=60){b.push('B5');s.push('S4');r='20%';}
+  else{b.push('B6');s.push('S5');if(amt>1_000_000&&isSt){b.push('B7');s.push('S6');r='15%';}
+  else{b.push('B8');s.push('S7');r='0%';}}}
+  return{stmts:s,branches:b,result:r};
+}
+function scUpdateUI(newS,newB){
+  newS.forEach(sid=>{
+    const st=SC_STMTS.find(x=>x.id===sid);
+    const el=document.getElementById(`scLine-${st.line}`);
+    if(el){el.classList.remove('flash');void el.offsetWidth;el.classList.add('covered','flash');}
+    const bd=document.getElementById(`scBadge-${sid}`);if(bd)bd.classList.add('hit');
+    const ch=document.getElementById(`scChip-${sid}`);if(ch)ch.classList.add('covered');
+    const ic=document.getElementById(`scSico-${sid}`);if(ic)ic.textContent='✓';
+  });
+  scCovS.forEach(sid=>{const x=document.getElementById(`scXcnt-${sid}`);if(x)x.textContent=scXCnt[sid]||0;});
+  newB.forEach(bid=>{
+    const ch=document.getElementById(`scBChip-${bid}`);if(ch)ch.classList.add('covered');
+    const ic=document.getElementById(`scBico-${bid}`);if(ic)ic.textContent='✓';
+  });
+  const sc=scCovS.size,scP=Math.round(sc/SC_STMTS.length*100);
+  document.getElementById('scBar').style.width=scP+'%';
+  document.getElementById('scBar2').style.width=scP+'%';
+  document.getElementById('scNum').textContent=`${sc} / ${SC_STMTS.length}`;
+  document.getElementById('scNum').style.color=scP===100?'#a6e3a1':scP>=50?'#fab387':'#f38ba8';
+  document.getElementById('scPct').textContent=scP+'%';
+  const bc=scCovB.size,bcP=Math.round(bc/SC_BRANCHES.length*100);
+  document.getElementById('bcBar').style.width=bcP+'%';
+  document.getElementById('bcPct').textContent=bcP+'%';
+  const ins=document.getElementById('scInsight');
+  if(scP===100&&bcP<100)ins.classList.add('show');else ins.classList.remove('show');
+}
+function scRunTest(){
+  const av=document.getElementById('scAge').value,mv=document.getElementById('scAmount').value;
+  const err=document.getElementById('scErr');
+  if(av===''||mv===''){err.style.display='block';return;}err.style.display='none';
+  const age=parseInt(av),isSt=document.getElementById('scStudent').value==='true',amt=parseFloat(mv);
+  const{stmts,branches,result}=scExec(age,isSt,amt);
+  const newS=stmts.filter(s=>!scCovS.has(s)),newB=branches.filter(b=>!scCovB.has(b));
+  stmts.forEach(s=>{scCovS.add(s);scXCnt[s]=(scXCnt[s]||0)+1;});
+  branches.forEach(b=>scCovB.add(b));
+  scTcN++;scHist.push({n:scTcN,age,isSt,amt,result,stmts});
+  scRenderHist();scUpdateUI(newS,newB);
+}
+function scPreset(age,isSt,amt){
+  document.getElementById('scAge').value=age;
+  document.getElementById('scStudent').value=String(isSt);
+  document.getElementById('scAmount').value=amt;
+  scRunTest();
+}
+function scScenario(name){
+  scReset();
+  const sc={sc100:[[15,true,500000],[65,false,200000],[22,true,1500000],[30,false,500000]],full:[[15,true,500000],[15,false,500000],[65,false,200000],[22,true,1500000],[30,false,500000]]};
+  let i=0;function next(){if(i>=sc[name].length)return;const[a,s,m]=sc[name][i++];scPreset(a,s,m);setTimeout(next,550);}next();
+}
+function scReset(){
+  scCovS=new Set();scCovB=new Set();scXCnt={};scHist=[];scTcN=0;
+  SC_STMTS.forEach(({id,line})=>{
+    const el=document.getElementById(`scLine-${line}`);if(el)el.classList.remove('covered','flash');
+    const bd=document.getElementById(`scBadge-${id}`);if(bd)bd.classList.remove('hit');
+    const ch=document.getElementById(`scChip-${id}`);if(ch)ch.classList.remove('covered');
+    const ic=document.getElementById(`scSico-${id}`);if(ic)ic.textContent='○';
+    const xc=document.getElementById(`scXcnt-${id}`);if(xc)xc.textContent='0';
+  });
+  SC_BRANCHES.forEach(({id})=>{
+    const ch=document.getElementById(`scBChip-${id}`);if(ch)ch.classList.remove('covered');
+    const ic=document.getElementById(`scBico-${id}`);if(ic)ic.textContent='○';
+  });
+  ['scBar','scBar2','bcBar'].forEach(id=>document.getElementById(id).style.width='0%');
+  document.getElementById('scNum').textContent='0 / 7';document.getElementById('scNum').style.color='#f38ba8';
+  document.getElementById('scPct').textContent='0%';document.getElementById('bcPct').textContent='0%';
+  document.getElementById('scInsight').classList.remove('show');
+  scRenderHist();
+  document.getElementById('scAge').value='';document.getElementById('scAmount').value='';
+}
+function scRenderHist(){
+  const em=document.getElementById('scHistEmpty'),tbl=document.getElementById('scHistTbl'),body=document.getElementById('scHistBody');
+  if(scHist.length===0){em.style.display='block';tbl.style.display='none';return;}
+  em.style.display='none';tbl.style.display='table';
+  body.innerHTML=scHist.slice().reverse().map(tc=>`<tr><td style="color:#45475a">TC${tc.n}</td><td>${tc.age}</td><td>${tc.isSt?'<span style="color:#a6e3a1">✓</span>':'<span style="color:#f38ba8">✗</span>'}</td><td>${(tc.amt/1000).toFixed(0)}K</td><td><span class="res">"${tc.result}"</span></td><td style="color:#6c7086;font-size:10.5px">${tc.stmts.join(',')}</td></tr>`).join('');
+}
+
+// ── MC/DC ─────────────────────────────────────────────
+let mcdcActive=null;
+function showIndep(which){
+  const c1b=document.getElementById('indepC1Btn'),c2b=document.getElementById('indepC2Btn');
+  const c1e=document.getElementById('indepExC1'),c2e=document.getElementById('indepExC2');
+  ['ttT1','ttT2','ttT3','ttT4'].forEach(id=>{const r=document.getElementById(id);if(r)r.classList.remove('hl-a','hl-b');});
+  c1b.className='indep-btn';c2b.className='indep-btn';c1e.classList.remove('show');c2e.classList.remove('show');
+  if(mcdcActive===which){mcdcActive=null;mcdcResetVis();return;}
+  mcdcActive=which;
+  if(which==='c1'){
+    document.getElementById('ttT2').classList.add('hl-a');
+    document.getElementById('ttT4').classList.add('hl-b');
+    c1b.className='indep-btn active-c1';c1e.classList.add('show');
+    mcdcSetVis(false,true,false);
+  } else {
+    document.getElementById('ttT3').classList.add('hl-a');
+    document.getElementById('ttT4').classList.add('hl-b');
+    c2b.className='indep-btn active-c2';c2e.classList.add('show');
+    mcdcSetVis(true,false,false);
+  }
+}
+function mcdcSetVis(c1,c2,d4){
+  const c1box=document.getElementById('mcdcC1'),c2box=document.getElementById('mcdcC2'),d4box=document.getElementById('mcdcD4');
+  c1box.className='cond-box '+(c1?'true':'false');document.getElementById('mcdcC1val').textContent=c1?'TRUE':'FALSE';
+  c2box.className='cond-box '+(c2?'true':'false');document.getElementById('mcdcC2val').textContent=c2?'TRUE':'FALSE';
+  d4box.className='cond-result '+(d4?'true':'false');document.getElementById('mcdcD4val').textContent=d4?'TRUE':'FALSE';
+}
+function mcdcResetVis(){
+  ['mcdcC1','mcdcC2'].forEach(id=>{const el=document.getElementById(id);if(el)el.className='cond-box';});
+  document.getElementById('mcdcC1val').textContent='?';document.getElementById('mcdcC2val').textContent='?';
+  document.getElementById('mcdcD4').className='cond-result';document.getElementById('mcdcD4val').textContent='?';
+}
+
+// INIT
+document.querySelectorAll('.tab-content').forEach(t=>{t.style.display=t.classList.contains('active')?'flex':'none';});
+scRenderCode();scRenderChips();scRenderBranches();
+</script>
+</body>
+</html>

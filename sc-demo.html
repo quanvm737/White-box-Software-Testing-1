@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Statement Coverage Demo – SWT302</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', Arial, sans-serif; background: #0d1117; color: #e6edf3; }
+
+/* HEADER */
+header {
+  background: linear-gradient(135deg, #1565c0 0%, #0d47a1 100%);
+  padding: 16px 28px;
+  display: flex; align-items: center; gap: 14px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.5);
+}
+.hdr-badges { display: flex; gap: 6px; margin-bottom: 4px; }
+.hdr-badge {
+  background: rgba(255,255,255,0.18); padding: 2px 9px;
+  border-radius: 10px; font-size: 11px; font-weight: 700; letter-spacing: .4px;
+}
+header h1 { font-size: 20px; font-weight: 700; }
+header p  { font-size: 12px; opacity: .75; margin-top: 1px; }
+
+/* CONCEPT ROW */
+.concepts {
+  display: flex; gap: 10px; padding: 12px 28px;
+  background: #161b22; border-bottom: 1px solid #30363d;
+}
+.ccard {
+  flex: 1; background: #1c2128; border: 1px solid #30363d;
+  border-radius: 8px; padding: 11px 14px;
+}
+.ccard .icon { font-size: 17px; margin-bottom: 5px; }
+.ccard h4 { font-size: 12px; font-weight: 700; color: #58a6ff; margin-bottom: 3px; }
+.ccard p  { font-size: 11.5px; color: #8b949e; line-height: 1.55; }
+.ccard code { background: #0d1117; padding: 1px 5px; border-radius: 3px; color: #e6edf3; font-size: 11px; }
+
+/* MAIN 2-COLUMN */
+.main { display: flex; height: calc(100vh - 175px); min-height: 480px; }
+
+/* ── CODE PANEL ── */
+.code-panel {
+  flex: 1; background: #0d1117; border-right: 2px solid #21262d;
+  display: flex; flex-direction: column; min-width: 0; overflow: hidden;
+}
+.code-panel-hdr {
+  display: flex; align-items: center; gap: 8px;
+  padding: 9px 14px; background: #1c2128; border-bottom: 1px solid #30363d;
+  font-size: 12px; color: #8b949e; flex-shrink: 0;
+}
+.code-panel-hdr .fname { color: #e6edf3; font-weight: 700; }
+.code-body {
+  flex: 1; overflow-y: auto; padding: 10px 0;
+  font-family: 'Consolas', 'Courier New', monospace; font-size: 13px; line-height: 1.65;
+}
+
+/* Code lines */
+.code-line {
+  display: flex; align-items: center; position: relative;
+  transition: background .25s;
+}
+.code-line.not-stmt { opacity: .42; }
+.code-line.covered  { background: rgba(63,185,80,.09); }
+.code-line.flash    { animation: lineflash .65s ease-out; }
+@keyframes lineflash {
+  0%   { background: rgba(255, 210, 0, .42); }
+  100% { background: rgba(63, 185, 80, .09); }
+}
+
+.ln  { min-width: 34px; text-align: right; color: #484f58; padding: 0 10px 0 6px;
+       user-select: none; font-size: 11.5px; flex-shrink: 0; }
+.code-line.covered .ln { color: #3fb950; }
+
+.sbadge-wrap { width: 30px; flex-shrink: 0; display: flex; align-items: center; }
+.sbadge {
+  font-size: 9.5px; font-weight: 700; padding: 1px 4px;
+  border-radius: 3px; border: 1px solid #30363d;
+  background: #21262d; color: #58a6ff; white-space: nowrap;
+}
+.sbadge.hit { background: #1a3d27; color: #3fb950; border-color: #3fb950; }
+
+.lcode { flex: 1; white-space: pre; padding: 1px 10px 1px 0; min-width: 0; }
+
+.xcnt {
+  font-size: 10px; font-weight: 700; background: #3fb950; color: #0d1117;
+  padding: 1px 6px; border-radius: 8px; margin-right: 10px;
+  display: none; flex-shrink: 0;
+}
+.code-line.covered .xcnt { display: block; }
+
+/* ternary annotation */
+.ternary-ann {
+  color: #f0883e; font-size: 10.5px; font-style: italic;
+  margin-left: 8px; flex-shrink: 0; white-space: nowrap;
+}
+
+/* Syntax colours */
+.kw  { color: #ff7b72; }
+.str { color: #a5d6ff; }
+.op  { color: #79c0ff; }
+.fn  { color: #d2a8ff; }
+.num { color: #79c0ff; }
+.tp  { color: #ffa657; }
+.cm  { color: #8b949e; font-style: italic; }
+
+/* Statement chips row */
+.stmt-chips-row {
+  padding: 8px 14px; background: #161b22; border-top: 1px solid #30363d; flex-shrink: 0;
+}
+.stmt-chips-row h5 { font-size: 10.5px; color: #484f58; text-transform: uppercase;
+  letter-spacing: .5px; margin-bottom: 6px; }
+.chip-row { display: flex; gap: 5px; }
+.schip {
+  flex: 1; background: #21262d; border: 2px solid #30363d; border-radius: 6px;
+  padding: 5px 3px; text-align: center; transition: all .3s;
+}
+.schip .sid   { font-size: 10.5px; font-weight: 700; color: #58a6ff; }
+.schip .sico  { font-size: 14px; }
+.schip.covered { background: #1a3d27; border-color: #3fb950; }
+.schip.covered .sid { color: #3fb950; }
+
+/* SC bar at bottom of code panel */
+.sc-footer {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 14px; background: #1c2128; border-top: 1px solid #30363d; flex-shrink: 0;
+}
+.sc-footer .lbl { font-size: 12px; font-weight: 700; color: #8b949e; white-space: nowrap; }
+.bar-wrap { flex: 1; height: 11px; background: #21262d; border-radius: 6px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 6px; transition: width .45s ease; width: 0%; }
+.bar-fill.sc { background: #3fb950; }
+.bar-fill.bc { background: #58a6ff; }
+.sc-num { font-size: 17px; font-weight: 700; color: #3fb950; min-width: 46px; text-align: right; }
+
+/* ── CONTROL PANEL ── */
+.ctrl-panel {
+  width: 370px; flex-shrink: 0; background: #161b22;
+  overflow-y: auto; display: flex; flex-direction: column;
+}
+.cp-sec { padding: 13px 16px; border-bottom: 1px solid #21262d; }
+.cp-sec h3 {
+  font-size: 11px; font-weight: 700; color: #484f58;
+  text-transform: uppercase; letter-spacing: .6px; margin-bottom: 10px;
+}
+
+/* Input form */
+.frow { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
+.frow label { font-size: 12px; color: #8b949e; min-width: 82px; }
+.frow input, .frow select {
+  flex: 1; background: #0d1117; border: 1px solid #30363d;
+  border-radius: 5px; padding: 5px 9px; color: #e6edf3; font-size: 12.5px; outline: none;
+}
+.frow input:focus, .frow select:focus { border-color: #58a6ff; }
+.err { color: #f85149; font-size: 11.5px; margin-bottom: 5px; display: none; }
+.btn-run {
+  width: 100%; background: #238636; color: #fff; border: none;
+  border-radius: 6px; padding: 8px; font-size: 13px; font-weight: 700; cursor: pointer;
+  transition: background .2s;
+}
+.btn-run:hover { background: #2ea043; }
+.btn-reset {
+  width: 100%; background: transparent; color: #8b949e;
+  border: 1px solid #30363d; border-radius: 6px; padding: 6px;
+  font-size: 12px; cursor: pointer; margin-top: 4px; transition: all .2s;
+}
+.btn-reset:hover { border-color: #8b949e; color: #e6edf3; }
+
+/* Preset TC buttons */
+.tc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-bottom: 7px; }
+.btn-tc {
+  background: #1c2128; border: 1px solid #30363d; border-radius: 5px;
+  padding: 6px 8px; font-size: 11px; color: #8b949e; cursor: pointer;
+  text-align: left; line-height: 1.4; transition: all .2s;
+}
+.btn-tc:hover { border-color: #58a6ff; color: #e6edf3; }
+.btn-tc strong { color: #58a6ff; display: block; }
+
+/* Scenario buttons */
+.btn-scen {
+  width: 100%; border-radius: 5px; padding: 7px 10px;
+  font-size: 11.5px; cursor: pointer; text-align: left; margin-bottom: 4px;
+  transition: all .2s; display: block; line-height: 1.4;
+}
+.btn-scen.blue {
+  background: #0d2040; border: 1px solid #1f6feb; color: #79c0ff;
+}
+.btn-scen.blue:hover { background: #112050; }
+.btn-scen.orange {
+  background: #2d1a0a; border: 1px solid #f0883e; color: #f0883e;
+}
+.btn-scen.orange:hover { background: #3a2210; }
+.btn-scen strong { display: block; margin-bottom: 2px; font-size: 12px; }
+
+/* SC vs BC comparison */
+.metric-row { display: flex; align-items: center; gap: 9px; margin-bottom: 9px; }
+.m-lbl { font-size: 11.5px; color: #8b949e; min-width: 92px; font-weight: 600; }
+.m-bar-wrap { flex: 1; height: 13px; background: #21262d; border-radius: 6px; overflow: hidden; }
+.m-pct { font-size: 13px; font-weight: 700; min-width: 40px; text-align: right; }
+.m-pct.sc { color: #3fb950; }
+.m-pct.bc { color: #58a6ff; }
+
+/* Branch chips */
+.bc-label { font-size: 10.5px; color: #484f58; margin: 2px 0 5px; }
+.b-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.bchip {
+  background: #1c2128; border: 1px solid #21262d; border-radius: 5px;
+  padding: 5px 3px; text-align: center; transition: all .3s;
+}
+.bchip .bid   { font-size: 10px; font-weight: 700; color: #58a6ff; }
+.bchip .bcond { font-size: 9px; color: #484f58; margin-top: 1px; }
+.bchip .bico  { font-size: 12px; margin-top: 2px; }
+.bchip.covered { background: #0d2030; border-color: #58a6ff; }
+.bchip.covered .bid { color: #58a6ff; }
+.bchip.critical { border-color: #4a2020; }
+.bchip.critical .bid { color: #f85149; }
+.bchip.critical .bcond { color: #6a3030; }
+.bchip.covered.critical { background: #0d2030; border-color: #58a6ff; }
+.bchip.covered.critical .bid { color: #58a6ff; }
+
+/* Insight callout */
+.insight {
+  background: #2d1a0a; border: 1px solid #f0883e;
+  border-radius: 7px; padding: 10px 13px;
+  margin-top: 8px; display: none;
+}
+.insight.show { display: block; }
+.insight .ititle { color: #f0883e; font-weight: 700; font-size: 12.5px; margin-bottom: 5px; }
+.insight p { color: #c8a070; font-size: 11.5px; line-height: 1.55; }
+.insight code { background: #1a0d00; padding: 1px 5px; border-radius: 3px; color: #ffa657; font-size: 11px; }
+
+/* History table */
+.hist-empty { color: #484f58; font-size: 12px; }
+.hist-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+.hist-table th { background: #1c2128; color: #8b949e; padding: 5px 7px; text-align: left; font-weight: 600; }
+.hist-table td { padding: 5px 7px; border-top: 1px solid #1c2128; }
+.hist-table tr:hover td { background: rgba(255,255,255,.02); }
+.res { background: #1a3d27; color: #3fb950; padding: 1px 7px; border-radius: 9px; font-weight: 700; font-size: 11px; }
+
+@media print { .ctrl-panel { display: none; } .main { height: auto; } }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div>
+    <div class="hdr-badges">
+      <span class="hdr-badge">SWT302</span>
+      <span class="hdr-badge">Kiểm thử Hộp Trắng</span>
+    </div>
+    <h1>Statement Coverage</h1>
+    <p>Nhập test case → xem từng câu lệnh nào được chạy → đo SC%</p>
+  </div>
+</header>
+
+<!-- CONCEPTS -->
+<div class="concepts">
+  <div class="ccard">
+    <div class="icon">📌</div>
+    <h4>Statement là gì?</h4>
+    <p>Dòng code <strong>có thể thực thi</strong>: lệnh <code>if</code>, <code>return</code>, gán biến... Dòng khai báo class/method hoặc dấu <code>}</code> <strong>không</strong> phải statement.</p>
+  </div>
+  <div class="ccard">
+    <div class="icon">📐</div>
+    <h4>Công thức SC</h4>
+    <p><code>SC = Số stmt đã chạy / Tổng stmt × 100%</code><br>Yêu cầu tối thiểu: <strong>100%</strong> — mỗi statement phải chạy ít nhất 1 lần.</p>
+  </div>
+  <div class="ccard">
+    <div class="icon">⚠️</div>
+    <h4>Giới hạn của SC</h4>
+    <p>SC = 100% <strong>không đảm bảo</strong> BC = 100%. Ternary <code>a ? b : c</code> là <em>1 statement</em> nhưng chứa <em>2 nhánh</em>!</p>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- LEFT: CODE PANEL -->
+  <div class="code-panel">
+    <div class="code-panel-hdr">
+      <span style="color:#f85149">●</span><span style="color:#ffa657">●</span><span style="color:#3fb950">●</span>
+      <span class="fname">DiscountService.java</span>
+      <span style="margin-left:auto">Tổng: <strong style="color:#e6edf3">7</strong> statements</span>
+    </div>
+
+    <div class="code-body" id="codeBody"></div>
+
+    <!-- Statement chips -->
+    <div class="stmt-chips-row">
+      <h5>Statements đã phủ</h5>
+      <div class="chip-row" id="chipRow"></div>
+    </div>
+
+    <!-- SC bar -->
+    <div class="sc-footer">
+      <span class="lbl">Statement Coverage</span>
+      <div class="bar-wrap"><div class="bar-fill sc" id="scBar"></div></div>
+      <span class="sc-num" id="scNum">0 / 7</span>
+    </div>
+  </div>
+
+  <!-- RIGHT: CONTROL PANEL -->
+  <div class="ctrl-panel">
+
+    <!-- Input form -->
+    <div class="cp-sec">
+      <h3>Nhập Test Case</h3>
+      <div class="frow">
+        <label>age</label>
+        <input type="number" id="inAge" placeholder="vd: 15" min="0" max="120">
+      </div>
+      <div class="frow">
+        <label>isStudent</label>
+        <select id="inStudent">
+          <option value="true">true</option>
+          <option value="false">false</option>
+        </select>
+      </div>
+      <div class="frow">
+        <label>totalAmount</label>
+        <input type="number" id="inAmount" placeholder="vd: 500000" min="0">
+      </div>
+      <div class="err" id="errMsg">⚠ Vui lòng nhập age và totalAmount</div>
+      <button class="btn-run" onclick="runTest()">▶ Chạy Test Case</button>
+      <button class="btn-reset" onclick="doReset()">↺ Reset về 0</button>
+    </div>
+
+    <!-- Quick TC presets -->
+    <div class="cp-sec">
+      <h3>Test Case mẫu</h3>
+      <div class="tc-grid">
+        <button class="btn-tc" onclick="preset(15,true,500000)"><strong>TC1</strong>age=15, SV=true, 500K</button>
+        <button class="btn-tc" onclick="preset(15,false,500000)"><strong>TC2</strong>age=15, SV=false, 500K</button>
+        <button class="btn-tc" onclick="preset(65,false,200000)"><strong>TC3</strong>age=65, SV=false, 200K</button>
+        <button class="btn-tc" onclick="preset(22,true,1500000)"><strong>TC4</strong>age=22, SV=true, 1.5M</button>
+        <button class="btn-tc" onclick="preset(30,false,500000)" style="grid-column:1/-1"><strong>TC5</strong>age=30, SV=false, 500K</button>
+      </div>
+      <div style="font-size:10.5px;color:#484f58;margin-bottom:5px;">Kịch bản demo:</div>
+      <button class="btn-scen orange" onclick="runScenario('sc100')">
+        <strong>🎯 SC = 100% nhưng BC &lt; 100%</strong>
+        Chạy TC1 + TC3 + TC4 + TC5 → bỏ sót 1 nhánh
+      </button>
+      <button class="btn-scen blue" onclick="runScenario('full')">
+        <strong>✅ SC = 100% VÀ BC = 100%</strong>
+        Chạy đủ TC1 + TC2 + TC3 + TC4 + TC5
+      </button>
+    </div>
+
+    <!-- SC vs BC comparison -->
+    <div class="cp-sec">
+      <h3>So sánh SC vs BC</h3>
+      <div class="metric-row">
+        <span class="m-lbl">Statement (SC)</span>
+        <div class="m-bar-wrap"><div class="bar-fill sc" id="scBar2"></div></div>
+        <span class="m-pct sc" id="scPct">0%</span>
+      </div>
+      <div class="metric-row">
+        <span class="m-lbl">Branch (BC)</span>
+        <div class="m-bar-wrap"><div class="bar-fill bc" id="bcBar"></div></div>
+        <span class="m-pct bc" id="bcPct">0%</span>
+      </div>
+      <div class="bc-label">8 nhánh cần phủ (B4 ⚠️ = ternary khi age &lt; 18):</div>
+      <div class="b-grid" id="bGrid"></div>
+      <div class="insight" id="insightBox">
+        <div class="ititle">⚠️ Phát hiện giới hạn của Statement Coverage!</div>
+        <p>SC đạt <strong>100%</strong> — mọi statement đã chạy.<br>
+        Nhưng BC chưa đạt 100% vì <strong>B4</strong> bị bỏ sót:<br>
+        Nhánh <code>isStudent = false</code> trong ternary (<code>?:</code>) ở dòng 21 chưa được test khi <code>age &lt; 18</code>.<br><br>
+        ✏️ Thêm TC2 <code>(age=15, isStudent=false)</code> để phủ hết!</p>
+      </div>
+    </div>
+
+    <!-- History -->
+    <div class="cp-sec">
+      <h3>Lịch sử chạy</h3>
+      <div class="hist-empty" id="histEmpty">Chưa có test case nào.</div>
+      <table class="hist-table" id="histTable" style="display:none">
+        <thead>
+          <tr>
+            <th>#</th><th>age</th><th>isSt.</th><th>amount</th><th>Kết quả</th><th>Stmts</th>
+          </tr>
+        </thead>
+        <tbody id="histBody"></tbody>
+      </table>
+    </div>
+
+  </div><!-- /ctrl-panel -->
+</div><!-- /main -->
+
+<script>
+// ───────────────────────────── DATA ──────────────────────────────
+
+const STMTS = [
+  { id:'S1', line:20, desc:'if (age < 18)' },
+  { id:'S2', line:21, desc:'return ternary', isTernary:true },
+  { id:'S3', line:22, desc:'else if (age≥60)' },
+  { id:'S4', line:23, desc:'return "20%"' },
+  { id:'S5', line:24, desc:'else if (…&&…)' },
+  { id:'S6', line:25, desc:'return "15%"' },
+  { id:'S7', line:27, desc:'return "0%"' },
+];
+
+const BRANCHES = [
+  { id:'B1', cond:'D1=T', desc:'age<18' },
+  { id:'B2', cond:'D1=F', desc:'age≥18' },
+  { id:'B3', cond:'D2=T', desc:'isSt=T (trẻ em)' },
+  { id:'B4', cond:'D2=F', desc:'isSt=F (trẻ em)', critical:true },
+  { id:'B5', cond:'D3=T', desc:'age≥60' },
+  { id:'B6', cond:'D3=F', desc:'age<60' },
+  { id:'B7', cond:'D4=T', desc:'>1M∧isSt' },
+  { id:'B8', cond:'D4=F', desc:'¬(>1M∧isSt)' },
+];
+
+// Java code lines: [lineNum, innerHTML, stmtId|null, isTernary]
+const CODE = [
+  [17, '<span class="kw">public class</span> <span class="tp">DiscountService</span> {', null],
+  [18, '', null],
+  [19, '  <span class="kw">public</span> <span class="tp">String</span> <span class="fn">getDiscount</span>(<span class="tp">int</span> <span class="kw">age</span>, <span class="tp">boolean</span> <span class="kw">isStudent</span>, <span class="tp">double</span> <span class="kw">totalAmount</span>) {', null],
+  [20, '    <span class="kw">if</span> (<span class="kw">age</span> <span class="op">&lt;</span> <span class="num">18</span>) {', 'S1'],
+  [21, '      <span class="kw">return</span> <span class="kw">isStudent</span> <span class="op">?</span> <span class="str">"30%"</span> <span class="op">:</span> <span class="str">"10%"</span>;', 'S2', true],
+  [22, '    } <span class="kw">else if</span> (<span class="kw">age</span> <span class="op">&gt;=</span> <span class="num">60</span>) {', 'S3'],
+  [23, '      <span class="kw">return</span> <span class="str">"20%"</span>;', 'S4'],
+  [24, '    } <span class="kw">else if</span> (<span class="kw">totalAmount</span> <span class="op">&gt;</span> <span class="num">1_000_000</span> <span class="op">&amp;&amp;</span> <span class="kw">isStudent</span>) {', 'S5'],
+  [25, '      <span class="kw">return</span> <span class="str">"15%"</span>;', 'S6'],
+  [26, '    }', null],
+  [27, '    <span class="kw">return</span> <span class="str">"0%"</span>;', 'S7'],
+  [28, '  }', null],
+  [29, '}', null],
+];
+
+// ──────────────────────────── STATE ──────────────────────────────
+
+let covStmts    = new Set();
+let covBranches = new Set();
+let execCnt     = {};   // stmt → count
+let history     = [];
+let tcNum       = 0;
+
+// ──────────────────────────── LOGIC ──────────────────────────────
+
+function execute(age, isStudent, amount) {
+  const s = [], b = [];
+  let result;
+
+  s.push('S1');
+  if (age < 18) {
+    b.push('B1');
+    s.push('S2');
+    if (isStudent) { b.push('B3'); result = '30%'; }
+    else           { b.push('B4'); result = '10%'; }
+  } else {
+    b.push('B2');
+    s.push('S3');
+    if (age >= 60) {
+      b.push('B5'); s.push('S4'); result = '20%';
+    } else {
+      b.push('B6'); s.push('S5');
+      if (amount > 1_000_000 && isStudent) {
+        b.push('B7'); s.push('S6'); result = '15%';
+      } else {
+        b.push('B8'); s.push('S7'); result = '0%';
+      }
+    }
+  }
+  return { stmts: s, branches: b, result };
+}
+
+// ────────────────────────── RENDER INIT ──────────────────────────
+
+function renderCode() {
+  const body = document.getElementById('codeBody');
+  body.innerHTML = CODE.map(([n, html, sid, ternary]) => {
+    const isStmt = !!sid;
+    const badge  = isStmt ? `<span class="sbadge" id="badge-${sid}">${sid}</span>` : '';
+    const count  = isStmt ? `<span class="xcnt" id="xcnt-${sid}">0</span>` : '';
+    const ann    = ternary ? '<span class="ternary-ann">← ⚠️ 1 stmt, 2 branches</span>' : '';
+    return `<div class="code-line${isStmt ? '' : ' not-stmt'}" id="cline-${n}">
+      <span class="ln">${n}</span>
+      <span class="sbadge-wrap">${badge}</span>
+      <span class="lcode">${html}</span>
+      ${ann}
+      ${count}
+    </div>`;
+  }).join('');
+}
+
+function renderChips() {
+  document.getElementById('chipRow').innerHTML = STMTS.map(s =>
+    `<div class="schip" id="chip-${s.id}">
+       <div class="sid">${s.id}</div>
+       <div class="sico" id="sico-${s.id}">○</div>
+     </div>`).join('');
+}
+
+function renderBranches() {
+  document.getElementById('bGrid').innerHTML = BRANCHES.map(b =>
+    `<div class="bchip${b.critical ? ' critical' : ''}" id="bchip-${b.id}">
+       <div class="bid">${b.id}</div>
+       <div class="bcond">${b.cond}</div>
+       <div class="bico" id="bico-${b.id}">○</div>
+     </div>`).join('');
+}
+
+// ──────────────────────────── UPDATE UI ──────────────────────────
+
+function updateUI(newStmts, newBranches) {
+  // Flash new statements
+  newStmts.forEach(sid => {
+    const lineN = STMTS.find(s => s.id === sid).line;
+    const lineEl = document.getElementById(`cline-${lineN}`);
+    if (lineEl) {
+      lineEl.classList.remove('flash');
+      void lineEl.offsetWidth;
+      lineEl.classList.add('covered', 'flash');
+    }
+    const badge = document.getElementById(`badge-${sid}`);
+    if (badge) badge.classList.add('hit');
+    const chip = document.getElementById(`chip-${sid}`);
+    if (chip) chip.classList.add('covered');
+    const sico = document.getElementById(`sico-${sid}`);
+    if (sico) sico.textContent = '✓';
+    const xcnt = document.getElementById(`xcnt-${sid}`);
+    if (xcnt) xcnt.textContent = execCnt[sid];
+  });
+
+  // Already covered statements — update count only
+  covStmts.forEach(sid => {
+    const xcnt = document.getElementById(`xcnt-${sid}`);
+    if (xcnt) xcnt.textContent = execCnt[sid];
+  });
+
+  // New branches
+  newBranches.forEach(bid => {
+    const chip = document.getElementById(`bchip-${bid}`);
+    if (chip) chip.classList.add('covered');
+    const ico = document.getElementById(`bico-${bid}`);
+    if (ico) ico.textContent = '✓';
+  });
+
+  // Metrics
+  const sc = covStmts.size, totalS = STMTS.length;
+  const scP = Math.round(sc / totalS * 100);
+  document.getElementById('scBar').style.width  = scP + '%';
+  document.getElementById('scBar2').style.width = scP + '%';
+  document.getElementById('scNum').textContent  = `${sc} / ${totalS}`;
+  document.getElementById('scPct').textContent  = scP + '%';
+
+  const bc = covBranches.size, totalB = BRANCHES.length;
+  const bcP = Math.round(bc / totalB * 100);
+  document.getElementById('bcBar').style.width = bcP + '%';
+  document.getElementById('bcPct').textContent = bcP + '%';
+
+  // Colour SC number
+  const scNumEl = document.getElementById('scNum');
+  scNumEl.style.color = scP === 100 ? '#3fb950' : (scP >= 50 ? '#ffa657' : '#f85149');
+
+  // Insight: SC=100% but BC<100%
+  const box = document.getElementById('insightBox');
+  if (scP === 100 && bcP < 100) box.classList.add('show');
+  else box.classList.remove('show');
+}
+
+// ──────────────────────────── ACTIONS ────────────────────────────
+
+function runTest() {
+  const ageV = document.getElementById('inAge').value;
+  const amtV = document.getElementById('inAmount').value;
+  const err  = document.getElementById('errMsg');
+  if (ageV === '' || amtV === '') { err.style.display = 'block'; return; }
+  err.style.display = 'none';
+
+  const age       = parseInt(ageV);
+  const isStudent = document.getElementById('inStudent').value === 'true';
+  const amount    = parseFloat(amtV);
+  const { stmts, branches, result } = execute(age, isStudent, amount);
+
+  const newStmts    = stmts.filter(s => !covStmts.has(s));
+  const newBranches = branches.filter(b => !covBranches.has(b));
+  stmts.forEach(s    => { covStmts.add(s);    execCnt[s] = (execCnt[s] || 0) + 1; });
+  branches.forEach(b => covBranches.add(b));
+
+  tcNum++;
+  history.push({ n: tcNum, age, isStudent, amount, result, stmts });
+  renderHistory();
+  updateUI(newStmts, newBranches);
+}
+
+function preset(age, isStudent, amount) {
+  document.getElementById('inAge').value     = age;
+  document.getElementById('inStudent').value = String(isStudent);
+  document.getElementById('inAmount').value  = amount;
+  runTest();
+}
+
+function runScenario(name) {
+  doReset();
+  const scenarios = {
+    sc100: [[15,true,500000],[65,false,200000],[22,true,1500000],[30,false,500000]],
+    full:  [[15,true,500000],[15,false,500000],[65,false,200000],[22,true,1500000],[30,false,500000]],
+  };
+  let i = 0;
+  function next() {
+    if (i >= scenarios[name].length) return;
+    const [a, s, m] = scenarios[name][i++];
+    preset(a, s, m);
+    setTimeout(next, 550);
+  }
+  next();
+}
+
+function doReset() {
+  covStmts = new Set(); covBranches = new Set();
+  execCnt = {}; history = []; tcNum = 0;
+
+  STMTS.forEach(({ id, line }) => {
+    const el = document.getElementById(`cline-${line}`);
+    if (el) el.classList.remove('covered','flash');
+    const badge = document.getElementById(`badge-${id}`);
+    if (badge) badge.classList.remove('hit');
+    const chip = document.getElementById(`chip-${id}`);
+    if (chip) chip.classList.remove('covered');
+    const sico = document.getElementById(`sico-${id}`);
+    if (sico) sico.textContent = '○';
+    const xcnt = document.getElementById(`xcnt-${id}`);
+    if (xcnt) xcnt.textContent = '0';
+  });
+
+  BRANCHES.forEach(({ id }) => {
+    const chip = document.getElementById(`bchip-${id}`);
+    if (chip) chip.classList.remove('covered');
+    const ico = document.getElementById(`bico-${id}`);
+    if (ico) ico.textContent = '○';
+  });
+
+  ['scBar','scBar2','bcBar'].forEach(id => document.getElementById(id).style.width = '0%');
+  document.getElementById('scNum').textContent  = '0 / 7';
+  document.getElementById('scNum').style.color  = '#f85149';
+  document.getElementById('scPct').textContent  = '0%';
+  document.getElementById('bcPct').textContent  = '0%';
+  document.getElementById('insightBox').classList.remove('show');
+  renderHistory();
+  document.getElementById('inAge').value = '';
+  document.getElementById('inAmount').value = '';
+}
+
+function renderHistory() {
+  const empty = document.getElementById('histEmpty');
+  const table = document.getElementById('histTable');
+  const body  = document.getElementById('histBody');
+
+  if (history.length === 0) {
+    empty.style.display = 'block'; table.style.display = 'none'; return;
+  }
+  empty.style.display = 'none'; table.style.display = 'table';
+
+  body.innerHTML = history.slice().reverse().map(tc => `
+    <tr>
+      <td style="color:#484f58">TC${tc.n}</td>
+      <td>${tc.age}</td>
+      <td>${tc.isStudent ? '<span style="color:#3fb950">✓</span>' : '<span style="color:#f85149">✗</span>'}</td>
+      <td>${(tc.amount/1000).toFixed(0)}K</td>
+      <td><span class="res">"${tc.result}"</span></td>
+      <td style="color:#8b949e;font-size:10.5px">${tc.stmts.join(',')}</td>
+    </tr>`).join('');
+}
+
+// ────────────────────────────── INIT ─────────────────────────────
+renderCode();
+renderChips();
+renderBranches();
+</script>
+</body>
+</html>

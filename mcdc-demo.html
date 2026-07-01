@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>MC/DC Demo – DiscountService</title>
+<style>
+:root {
+  --base:#1e1e2e; --mantle:#181825; --crust:#11111b;
+  --surface0:#313244; --surface1:#45475a; --surface2:#585b70;
+  --text:#cdd6f4; --subtext:#a6adc8; --overlay:#6c7086;
+  --red:#f38ba8; --green:#a6e3a1; --yellow:#f9e2af;
+  --blue:#89b4fa; --mauve:#cba6f7; --peach:#fab387;
+  --teal:#94e2d5; --sky:#89dceb; --lavender:#b4befe;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--base);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;}
+a{color:var(--blue);}
+
+/* ── Header ── */
+header{background:var(--mantle);border-bottom:2px solid var(--surface0);padding:14px 28px;display:flex;align-items:center;gap:12px;}
+header h1{font-size:16px;font-weight:700;color:var(--mauve);}
+.std{font-size:10px;padding:2px 8px;border-radius:8px;border:1px solid;font-weight:600;}
+.std-a{color:var(--peach);border-color:var(--peach);background:rgba(250,179,135,.1);}
+.std-b{color:var(--sky);border-color:var(--sky);background:rgba(137,220,235,.1);}
+
+/* ── Page ── */
+.page{max-width:1100px;margin:0 auto;padding:28px 24px;display:flex;flex-direction:column;gap:28px;}
+
+/* ── Cards ── */
+.card{background:var(--mantle);border:1px solid var(--surface0);border-radius:14px;padding:22px;}
+.section-label{font-size:10px;font-weight:700;color:var(--overlay);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px;}
+h2{font-size:16px;font-weight:700;margin-bottom:4px;}
+p.sub{font-size:13px;color:var(--subtext);line-height:1.7;}
+
+/* ── D4 visualizer ── */
+.d4-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0;}
+.cbox{padding:8px 16px;border-radius:8px;border:2px solid;font-family:monospace;font-size:13px;font-weight:700;transition:all .3s;}
+.cbox-c1{color:var(--blue);border-color:var(--blue);background:rgba(137,180,250,.08);}
+.cbox-c2{color:var(--green);border-color:var(--green);background:rgba(166,227,161,.08);}
+.cbox-d4{border-color:var(--mauve);color:var(--mauve);background:rgba(203,166,247,.08);}
+.cbox.val-true{opacity:1;}
+.cbox.val-false{opacity:.55;}
+.op-sym{font-size:20px;color:var(--overlay);font-weight:300;}
+
+/* ── Why section ── */
+.why-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px;}
+.why-box{background:var(--crust);border:1px solid var(--surface1);border-radius:10px;padding:14px;}
+.why-box h3{font-size:12px;font-weight:700;margin-bottom:8px;}
+.why-row{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:12px;}
+.tick{font-size:14px;}
+.why-tag{font-size:10px;padding:2px 7px;border-radius:6px;font-weight:600;font-family:monospace;}
+.tag-t{background:rgba(166,227,161,.15);color:var(--green);border:1px solid rgba(166,227,161,.4);}
+.tag-f{background:rgba(243,139,168,.15);color:var(--red);border:1px solid rgba(243,139,168,.4);}
+.tag-?{background:rgba(250,179,135,.12);color:var(--peach);border:1px solid rgba(250,179,135,.4);}
+.callout{margin-top:12px;padding:10px 14px;border-radius:8px;font-size:12px;line-height:1.6;border-left:3px solid;}
+.callout-warn{border-color:var(--yellow);background:rgba(249,226,175,.07);color:var(--subtext);}
+.callout-ok{border-color:var(--green);background:rgba(166,227,161,.07);color:var(--subtext);}
+
+/* ── Experiment cards ── */
+.exp-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;}
+.exp-card{background:var(--crust);border:2px solid var(--surface1);border-radius:12px;padding:18px;transition:border-color .3s;}
+.exp-card.exp-bad{border-color:rgba(243,139,168,.35);}
+.exp-card.exp-ok{border-color:rgba(166,227,161,.35);}
+.exp-header{display:flex;align-items:center;gap:8px;margin-bottom:14px;}
+.exp-num{font-size:11px;font-weight:700;color:var(--overlay);}
+.exp-title{font-size:13px;font-weight:700;}
+.exp-verdict{margin-left:auto;font-size:18px;}
+
+/* condition strip */
+.cond-strip{display:flex;align-items:center;gap:8px;margin-bottom:8px;background:var(--surface0);border-radius:8px;padding:8px 12px;}
+.cond-label{font-size:11px;color:var(--subtext);width:36px;flex-shrink:0;}
+.cond-val{font-family:monospace;font-size:13px;font-weight:700;flex:1;}
+.lock-badge{font-size:10px;padding:2px 7px;border-radius:6px;border:1px solid rgba(203,166,247,.5);color:var(--mauve);background:rgba(203,166,247,.1);flex-shrink:0;}
+.toggle-btn{font-size:11px;font-weight:700;padding:4px 12px;border-radius:6px;border:none;cursor:pointer;transition:all .2s;flex-shrink:0;}
+.toggle-btn-c1{background:rgba(137,180,250,.2);color:var(--blue);}
+.toggle-btn-c1:hover{background:rgba(137,180,250,.35);}
+.toggle-btn-c2{background:rgba(166,227,161,.2);color:var(--green);}
+.toggle-btn-c2:hover{background:rgba(166,227,161,.35);}
+
+.d4-display{display:flex;align-items:center;justify-content:center;gap:10px;margin:12px 0;padding:12px;background:var(--mantle);border-radius:8px;border:1px solid var(--surface1);}
+.d4-val{font-family:monospace;font-size:22px;font-weight:700;transition:all .3s;}
+.d4-val.true{color:var(--green);}
+.d4-val.false{color:var(--red);}
+
+.before-after{display:grid;grid-template-columns:1fr 20px 1fr;align-items:center;gap:4px;margin-bottom:10px;}
+.ba-cell{background:var(--surface0);border-radius:6px;padding:6px 8px;font-size:11px;font-family:monospace;text-align:center;}
+.ba-arrow{text-align:center;color:var(--overlay);}
+.ba-label{font-size:10px;color:var(--overlay);margin-bottom:3px;}
+
+.exp-conclusion{font-size:12px;line-height:1.6;padding:8px 12px;border-radius:8px;border-left:3px solid;margin-top:4px;}
+.exp-conclusion.bad{border-color:var(--red);background:rgba(243,139,168,.08);color:var(--subtext);}
+.exp-conclusion.ok{border-color:var(--green);background:rgba(166,227,161,.08);color:var(--subtext);}
+
+/* ── Minimal set ── */
+.min-set-row{display:flex;align-items:center;gap:10px;margin-bottom:6px;font-size:13px;}
+.msr-label{width:32px;font-weight:700;color:var(--subtext);}
+.msr-vals{font-family:monospace;font-size:12px;display:flex;gap:6px;}
+.mv{padding:2px 8px;border-radius:5px;font-weight:600;}
+.mv-t{background:rgba(166,227,161,.15);color:var(--green);}
+.mv-f{background:rgba(243,139,168,.12);color:var(--red);}
+.msr-proves{font-size:11px;padding:2px 9px;border-radius:8px;border:1px solid;}
+.proves-c1{color:var(--blue);border-color:var(--blue);background:rgba(137,180,250,.1);}
+.proves-c2{color:var(--green);border-color:var(--green);background:rgba(166,227,161,.1);}
+.proves-both{color:var(--mauve);border-color:var(--mauve);background:rgba(203,166,247,.1);}
+.not-needed{opacity:.35;text-decoration:line-through;}
+
+/* ── TC table ── */
+.tc-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+th{background:var(--crust);color:var(--subtext);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:8px 12px;text-align:left;border-bottom:2px solid var(--surface0);}
+td{padding:8px 12px;border-bottom:1px solid var(--surface0);font-family:monospace;}
+td.norm{font-family:'Segoe UI',sans-serif;}
+.tc-id{font-weight:700;}
+.tc-new{color:var(--peach);}
+.v-t{color:var(--green);font-weight:700;}
+.v-f{color:var(--red);font-weight:700;}
+.v-na{color:var(--overlay);}
+.proves-chip{font-size:10px;padding:2px 7px;border-radius:6px;font-weight:600;border:1px solid;}
+
+/* ── Check bar ── */
+.check-list{display:flex;flex-direction:column;gap:8px;margin-top:14px;}
+.check-item{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border-radius:8px;border:1px solid;}
+.check-item.ok{border-color:rgba(166,227,161,.35);background:rgba(166,227,161,.06);}
+.check-item.fail{border-color:rgba(243,139,168,.35);background:rgba(243,139,168,.06);}
+.ci-icon{font-size:16px;flex-shrink:0;}
+.ci-text{font-size:12px;line-height:1.6;color:var(--subtext);}
+.ci-text strong{color:var(--text);}
+</style>
+</head>
+<body>
+
+<header>
+  <span style="font-size:20px">🔬</span>
+  <h1>MC/DC — Modified Condition/Decision Coverage</h1>
+  <span class="std std-a">DO-178C avionics</span>
+  <span class="std std-b">ISO 26262 automotive</span>
+</header>
+
+<div class="page">
+
+  <!-- 1. Điều kiện cần kiểm thử -->
+  <div class="card">
+    <div class="section-label">Bước 1 — Xác định điều kiện cần kiểm thử</div>
+    <h2>Decision D4 trong <code style="color:var(--peach);font-size:15px">getDiscount()</code></h2>
+    <p class="sub" style="margin-top:6px">Statement S5 chứa một điều kiện <strong style="color:var(--text)">kép</strong> — gọi là <em>decision</em> D4, có 2 <em>conditions</em> C1 và C2:</p>
+
+    <div class="d4-row">
+      <code style="color:var(--overlay);font-size:13px">else if (</code>
+      <div class="cbox cbox-c1 val-true">C1: totalAmount &gt; 1_000_000</div>
+      <div class="op-sym">&amp;&amp;</div>
+      <div class="cbox cbox-c2 val-true">C2: isStudent</div>
+      <code style="color:var(--overlay);font-size:13px">)</code>
+      <div class="op-sym">→</div>
+      <div class="cbox cbox-d4 val-true">D4 = C1 &amp;&amp; C2</div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px">
+      <div style="background:var(--crust);border:1px solid var(--surface1);border-radius:8px;padding:12px;font-size:12px;color:var(--subtext);line-height:1.7">
+        <strong style="color:var(--blue)">C1</strong> = <code style="color:var(--blue)">totalAmount &gt; 1_000_000</code><br>
+        <strong style="color:var(--green)">C2</strong> = <code style="color:var(--green)">isStudent</code><br>
+        <strong style="color:var(--mauve)">D4</strong> = C1 <strong>&amp;&amp;</strong> C2 → trả về <code style="color:var(--green)">"15%"</code> nếu TRUE
+      </div>
+      <div style="background:var(--crust);border:1px solid var(--surface1);border-radius:8px;padding:12px;font-size:12px;color:var(--subtext);line-height:1.7">
+        <strong style="color:var(--text)">MC/DC yêu cầu:</strong> Với mỗi condition (C1, C2), phải có ít nhất 1 cặp test mà<br>
+        → condition đó <strong>thay đổi</strong> (F↔T)<br>
+        → condition còn lại <strong>giữ nguyên</strong><br>
+        → D4 cũng <strong>thay đổi theo</strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Tại sao BC chưa đủ -->
+  <div class="card">
+    <div class="section-label">Bước 2 — Tại sao Branch Coverage chưa đủ?</div>
+    <h2>BC chỉ cần D4 đi qua TRUE và FALSE — nhưng điều đó chưa nói lên điều gì về từng condition</h2>
+    <div class="why-grid">
+      <div class="why-box">
+        <h3 style="color:var(--yellow)">⚠️ Branch Coverage đạt 100% với 2 test này:</h3>
+        <div class="why-row">
+          <span class="tick">🧪</span>
+          <span>D4 = <span class="why-tag tag-t">TRUE</span></span>
+          <span style="font-size:11px;color:var(--subtext)">C1=T, C2=T → "15%"</span>
+        </div>
+        <div class="why-row">
+          <span class="tick">🧪</span>
+          <span>D4 = <span class="why-tag tag-f">FALSE</span></span>
+          <span style="font-size:11px;color:var(--subtext)">C1=F, C2=F → "0%"</span>
+        </div>
+        <div class="callout callout-warn">
+          Vấn đề: khi D4=FALSE do <em>cả C1 và C2 đều FALSE</em>, ta không biết C1 có thực sự ảnh hưởng không — vì C2 đã chặn kết quả rồi!
+        </div>
+      </div>
+      <div class="why-box">
+        <h3 style="color:var(--green)">✅ MC/DC yêu cầu thêm 2 test nữa:</h3>
+        <div class="why-row">
+          <span class="tick">🧪</span>
+          <span>C1=<span class="why-tag tag-f">F</span>, C2=<span class="why-tag tag-t">T</span></span>
+          <span style="font-size:11px;color:var(--subtext)">→ D4=F → "0%"</span>
+        </div>
+        <div class="why-row">
+          <span class="tick">🧪</span>
+          <span>C1=<span class="why-tag tag-t">T</span>, C2=<span class="why-tag tag-f">F</span></span>
+          <span style="font-size:11px;color:var(--subtext)">→ D4=F → "0%"</span>
+        </div>
+        <div class="callout callout-ok">
+          Khi C2 cố định=TRUE và chỉ C1 thay đổi, D4 cũng thay đổi → chứng minh C1 thực sự có vai trò. Tương tự cho C2.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Ba thí nghiệm -->
+  <div class="card">
+    <div class="section-label">Bước 3 — Thực hành 3 thí nghiệm</div>
+    <h2>Nhấn nút Toggle để thay đổi condition và quan sát D4</h2>
+    <p class="sub" style="margin-top:4px;margin-bottom:18px">Condition có 🔒 = cố định, không thay đổi. Condition có nút Toggle = bạn được phép đổi.</p>
+
+    <div class="exp-grid">
+
+      <!-- Experiment 1 — WRONG WAY -->
+      <div class="exp-card exp-bad">
+        <div class="exp-header">
+          <span class="exp-num">THÍ NGHIỆM 1</span>
+          <span class="exp-title" style="color:var(--red)">Cách sai ❌</span>
+          <span class="exp-verdict" id="v1">🤔</span>
+        </div>
+        <div class="cond-strip">
+          <span class="cond-label" style="color:var(--green)">C2</span>
+          <span class="cond-val" style="color:var(--red)">FALSE</span>
+          <span class="lock-badge">🔒 cố định</span>
+        </div>
+        <div class="cond-strip">
+          <span class="cond-label" style="color:var(--blue)">C1</span>
+          <span class="cond-val" id="e1-c1-val" style="color:var(--red)">FALSE</span>
+          <button class="toggle-btn toggle-btn-c1" onclick="toggle1()">Toggle C1</button>
+        </div>
+        <div class="d4-display">
+          <span style="font-size:12px;color:var(--overlay)">D4 =</span>
+          <span class="d4-val false" id="e1-d4">FALSE</span>
+        </div>
+        <div class="before-after">
+          <div class="ba-cell"><div class="ba-label">C1 trước</div><span id="e1-before-c1" style="color:var(--red)">FALSE</span></div>
+          <div class="ba-arrow">→</div>
+          <div class="ba-cell"><div class="ba-label">C1 sau</div><span id="e1-after-c1" style="color:var(--overlay)">–</span></div>
+        </div>
+        <div class="before-after">
+          <div class="ba-cell"><div class="ba-label">D4 trước</div><span id="e1-before-d4" style="color:var(--red)">FALSE</span></div>
+          <div class="ba-arrow">→</div>
+          <div class="ba-cell"><div class="ba-label">D4 sau</div><span id="e1-after-d4" style="color:var(--overlay)">–</span></div>
+        </div>
+        <div class="exp-conclusion bad">
+          Dù C1 thay đổi, <strong style="color:var(--red)">D4 vẫn luôn FALSE</strong> vì C2=FALSE đã "chặn" &&. Không thể chứng minh C1 có vai trò gì.
+        </div>
+      </div>
+
+      <!-- Experiment 2 — PROVE C1 -->
+      <div class="exp-card exp-ok">
+        <div class="exp-header">
+          <span class="exp-num">THÍ NGHIỆM 2</span>
+          <span class="exp-title" style="color:var(--blue)">Chứng minh C1</span>
+          <span class="exp-verdict" id="v2">🤔</span>
+        </div>
+        <div class="cond-strip">
+          <span class="cond-label" style="color:var(--green)">C2</span>
+          <span class="cond-val" style="color:var(--green)">TRUE</span>
+          <span class="lock-badge">🔒 cố định</span>
+        </div>
+        <div class="cond-strip">
+          <span class="cond-label" style="color:var(--blue)">C1</span>
+          <span class="cond-val" id="e2-c1-val" style="color:var(--red)">FALSE</span>
+          <button class="toggle-btn toggle-btn-c1" onclick="toggle2()">Toggle C1</button>
+        </div>
+        <div class="d4-display">
+          <span style="font-size:12px;color:var(--overlay)">D4 =</span>
+          <span class="d4-val false" id="e2-d4">FALSE</span>
+        </div>
+        <div class="before-after">
+          <div class="ba-cell"><div class="ba-label">C1 trước</div><span id="e2-before-c1" style="color:var(--red)">FALSE</span></div>
+          <div class="ba-arrow">→</div>
+          <div class="ba-cell"><div class="ba-label">C1 sau</div><span id="e2-after-c1" style="color:var(--overlay)">–</span></div>
+        </div>
+        <div class="before-after">
+          <div class="ba-cell"><div class="ba-label">D4 trước</div><span id="e2-before-d4" style="color:var(--red)">FALSE</span></div>
+          <div class="ba-arrow">→</div>
+          <div class="ba-cell"><div class="ba-label">D4 sau</div><span id="e2-after-d4" style="color:var(--overlay)">–</span></div>
+        </div>
+        <div class="exp-conclusion ok" id="e2-conc">
+          C2 cố định=TRUE. Khi nhấn Toggle C1, xem D4 có thay đổi không → đó là bằng chứng C1 ảnh hưởng độc lập.
+        </div>
+      </div>
+
+      <!-- Experiment 3 — PROVE C2 -->
+      <div class="exp-card exp-ok">
+        <div class="exp-header">
+          <span class="exp-num">THÍ NGHIỆM 3</span>
+          <span class="exp-title" style="color:var(--green)">Chứng minh C2</span>
+          <span class="exp-verdict" id="v3">🤔</span>
+        </div>
+        <div class="cond-strip">
+          <span class="cond-label" style="color:var(--blue)">C1</span>
+          <span class="cond-val" style="color:var(--green)">TRUE</span>
+          <span class="lock-badge">🔒 cố định</span>
+        </div>
+        <div class="cond-strip">
+          <span class="cond-label" style="color:var(--green)">C2</span>
+          <span class="cond-val" id="e3-c2-val" style="color:var(--red)">FALSE</span>
+          <button class="toggle-btn toggle-btn-c2" onclick="toggle3()">Toggle C2</button>
+        </div>
+        <div class="d4-display">
+          <span style="font-size:12px;color:var(--overlay)">D4 =</span>
+          <span class="d4-val false" id="e3-d4">FALSE</span>
+        </div>
+        <div class="before-after">
+          <div class="ba-cell"><div class="ba-label">C2 trước</div><span id="e3-before-c2" style="color:var(--red)">FALSE</span></div>
+          <div class="ba-arrow">→</div>
+          <div class="ba-cell"><div class="ba-label">C2 sau</div><span id="e3-after-c2" style="color:var(--overlay)">–</span></div>
+        </div>
+        <div class="before-after">
+          <div class="ba-cell"><div class="ba-label">D4 trước</div><span id="e3-before-d4" style="color:var(--red)">FALSE</span></div>
+          <div class="ba-arrow">→</div>
+          <div class="ba-cell"><div class="ba-label">D4 sau</div><span id="e3-after-d4" style="color:var(--overlay)">–</span></div>
+        </div>
+        <div class="exp-conclusion ok" id="e3-conc">
+          C1 cố định=TRUE. Khi nhấn Toggle C2, xem D4 có thay đổi không → đó là bằng chứng C2 ảnh hưởng độc lập.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Minimal set -->
+  <div class="card">
+    <div class="section-label">Bước 4 — Bộ test tối thiểu cho D4</div>
+    <h2>Cần đúng 3 test (= n + 1 = 2 + 1) để thỏa MC/DC</h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:14px">
+      <div>
+        <div style="font-size:12px;color:var(--subtext);margin-bottom:10px">Trong 4 tổ hợp có thể (truth table), chỉ cần chọn 3:</div>
+        <div class="min-set-row not-needed">
+          <span class="msr-label">T1</span>
+          <div class="msr-vals"><span class="mv mv-f">C1=F</span><span class="mv mv-f">C2=F</span><span class="mv mv-f">D4=F</span></div>
+          <span style="font-size:11px;color:var(--overlay)">không cần</span>
+        </div>
+        <div class="min-set-row" style="padding:6px 4px;background:rgba(137,180,250,.06);border-radius:6px;border-left:3px solid var(--blue)">
+          <span class="msr-label" style="color:var(--blue)">T2 ✓</span>
+          <div class="msr-vals"><span class="mv mv-f">C1=F</span><span class="mv mv-t">C2=T</span><span class="mv mv-f">D4=F</span></div>
+          <span class="msr-proves proves-c1">Thí nghiệm 2 (trước)</span>
+        </div>
+        <div class="min-set-row" style="padding:6px 4px;background:rgba(166,227,161,.06);border-radius:6px;border-left:3px solid var(--green);margin-top:4px">
+          <span class="msr-label" style="color:var(--green)">T3 ✓</span>
+          <div class="msr-vals"><span class="mv mv-t">C1=T</span><span class="mv mv-f">C2=F</span><span class="mv mv-f">D4=F</span></div>
+          <span class="msr-proves proves-c2">Thí nghiệm 3 (trước)</span>
+        </div>
+        <div class="min-set-row" style="padding:6px 4px;background:rgba(203,166,247,.06);border-radius:6px;border-left:3px solid var(--mauve);margin-top:4px">
+          <span class="msr-label" style="color:var(--mauve)">T4 ✓</span>
+          <div class="msr-vals"><span class="mv mv-t">C1=T</span><span class="mv mv-t">C2=T</span><span class="mv mv-t">D4=T</span></div>
+          <span class="msr-proves proves-both">Cả 2 thí nghiệm (sau)</span>
+        </div>
+      </div>
+      <div>
+        <div style="background:var(--crust);border-radius:10px;padding:16px;border:1px solid var(--surface1);">
+          <div style="font-size:12px;color:var(--subtext);margin-bottom:10px">Cặp chứng minh:</div>
+          <div style="font-size:13px;margin-bottom:8px">
+            <span style="color:var(--blue);font-weight:700">C1 độc lập:</span> cặp <code style="color:var(--blue)">T2 ↔ T4</code>
+            <div style="font-size:11px;color:var(--overlay);margin-top:2px">C2 cố định=T, C1: F→T, D4: F→T ✓</div>
+          </div>
+          <div style="font-size:13px;margin-bottom:12px">
+            <span style="color:var(--green);font-weight:700">C2 độc lập:</span> cặp <code style="color:var(--green)">T3 ↔ T4</code>
+            <div style="font-size:11px;color:var(--overlay);margin-top:2px">C1 cố định=T, C2: F→T, D4: F→T ✓</div>
+          </div>
+          <div style="background:var(--surface0);border-radius:8px;padding:10px;text-align:center;">
+            <div style="font-size:11px;color:var(--overlay);margin-bottom:4px">MC/DC minimal set:</div>
+            <div style="font-family:monospace;font-size:16px;font-weight:700;color:var(--mauve)">{ T2, T3, T4 }</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. TC mapping -->
+  <div class="card">
+    <div class="section-label">Bước 5 — TC1–TC5 có đủ MC/DC chưa?</div>
+    <h2>Kiểm tra xem bộ test mẫu có cover T2 và T3 không</h2>
+    <div class="tc-wrap" style="margin-top:14px">
+      <table>
+        <thead>
+          <tr>
+            <th>Test Case</th>
+            <th>age</th>
+            <th>isStudent (C2)</th>
+            <th>totalAmount (C1)</th>
+            <th>D4 row</th>
+            <th>Kết quả</th>
+            <th>Chứng minh</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="tc-id norm">TC1</td>
+            <td>15</td><td class="v-t">true</td><td>500K</td>
+            <td class="v-na norm">— (age&lt;18, không qua D4)</td>
+            <td class="v-t">"30%"</td>
+            <td class="norm"><span class="proves-chip" style="color:var(--overlay);border-color:var(--overlay)">–</span></td>
+          </tr>
+          <tr>
+            <td class="tc-id norm">TC2</td>
+            <td>15</td><td class="v-f">false</td><td>500K</td>
+            <td class="v-na norm">— (age&lt;18, không qua D4)</td>
+            <td class="v-f">"10%"</td>
+            <td class="norm"><span class="proves-chip" style="color:var(--overlay);border-color:var(--overlay)">–</span></td>
+          </tr>
+          <tr>
+            <td class="tc-id norm">TC3</td>
+            <td>65</td><td class="v-f">false</td><td>200K</td>
+            <td class="v-na norm">— (age≥60, không qua D4)</td>
+            <td class="v-t">"20%"</td>
+            <td class="norm"><span class="proves-chip" style="color:var(--overlay);border-color:var(--overlay)">–</span></td>
+          </tr>
+          <tr style="background:rgba(203,166,247,.05)">
+            <td class="tc-id norm">TC4</td>
+            <td>22</td><td class="v-t">true</td><td>1.5M</td>
+            <td class="v-t norm" style="color:var(--mauve)">T4 (C1=T, C2=T)</td>
+            <td class="v-t">"15%"</td>
+            <td class="norm"><span class="proves-chip proves-both">T4 ✓</span></td>
+          </tr>
+          <tr>
+            <td class="tc-id norm">TC5</td>
+            <td>30</td><td class="v-f">false</td><td>500K</td>
+            <td class="norm">T1 (C1=F, C2=F)</td>
+            <td class="v-f">"0%"</td>
+            <td class="norm"><span class="proves-chip" style="color:var(--overlay);border-color:var(--overlay)">T1 (không dùng)</span></td>
+          </tr>
+          <tr style="background:rgba(137,180,250,.06)">
+            <td class="tc-id tc-new norm">TC_new1 ★</td>
+            <td class="tc-new">22</td><td class="v-t tc-new">true</td><td class="tc-new">500K</td>
+            <td class="norm" style="color:var(--blue)">T2 (C1=F, C2=T)</td>
+            <td class="v-f tc-new">"0%"</td>
+            <td class="norm"><span class="proves-chip proves-c1">C1 độc lập ✓</span></td>
+          </tr>
+          <tr style="background:rgba(166,227,161,.06)">
+            <td class="tc-id tc-new norm">TC_new2 ★</td>
+            <td class="tc-new">22</td><td class="v-f tc-new">false</td><td class="tc-new">1.5M</td>
+            <td class="norm" style="color:var(--green)">T3 (C1=T, C2=F)</td>
+            <td class="v-f tc-new">"0%"</td>
+            <td class="norm"><span class="proves-chip proves-c2">C2 độc lập ✓</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="check-list">
+      <div class="check-item fail">
+        <span class="ci-icon">❌</span>
+        <span class="ci-text">TC1–TC5 <strong>chưa đủ MC/DC</strong>: không có test nào cover T2 (C1=F, C2=T) và T3 (C1=T, C2=F) cho D4. Không chứng minh được C1, C2 độc lập.</span>
+      </div>
+      <div class="check-item ok">
+        <span class="ci-icon">✅</span>
+        <span class="ci-text">Thêm <strong style="color:var(--peach)">TC_new1</strong> (age=22, isStudent=true, amount=500K) → cover T2 → chứng minh C1 cùng cặp T4 (TC4).</span>
+      </div>
+      <div class="check-item ok">
+        <span class="ci-icon">✅</span>
+        <span class="ci-text">Thêm <strong style="color:var(--peach)">TC_new2</strong> (age=22, isStudent=false, amount=1.5M) → cover T3 → chứng minh C2 cùng cặp T4 (TC4).</span>
+      </div>
+    </div>
+
+    <div style="margin-top:14px;display:flex;gap:14px;font-size:12px;color:var(--subtext)">
+      <div style="background:var(--crust);border-radius:8px;padding:10px 16px;flex:1;text-align:center">
+        <div style="font-size:22px;font-weight:700;color:var(--blue)">4 TC</div>
+        <div>Statement Coverage</div>
+      </div>
+      <div style="background:var(--crust);border-radius:8px;padding:10px 16px;flex:1;text-align:center">
+        <div style="font-size:22px;font-weight:700;color:var(--green)">5 TC</div>
+        <div>Branch Coverage</div>
+      </div>
+      <div style="background:var(--crust);border-radius:8px;padding:10px 16px;flex:1;text-align:center;border:1px solid rgba(203,166,247,.3)">
+        <div style="font-size:22px;font-weight:700;color:var(--mauve)">7 TC</div>
+        <div>MC/DC (toàn hàm)</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── Experiment 1: C2=FALSE (fixed), toggle C1 ──
+let e1_c1 = false;
+let e1_toggled = false;
+function toggle1() {
+  const prev = e1_c1;
+  e1_c1 = !e1_c1;
+  e1_toggled = true;
+  const d4 = false; // C2 always false → AND is always false
+  setVal('e1-c1-val', e1_c1);
+  setD4('e1-d4', d4);
+  setBA('e1-before-c1', prev, 'e1-after-c1', e1_c1);
+  setBA('e1-before-d4', d4, 'e1-after-d4', d4);
+  document.getElementById('v1').textContent = '❌'; // D4 never changes → always fails
+}
+
+// ── Experiment 2: C2=TRUE (fixed), toggle C1 ──
+let e2_c1 = false;
+let e2_toggled = false;
+function toggle2() {
+  const prev = e2_c1;
+  e2_c1 = !e2_c1;
+  e2_toggled = true;
+  const d4 = e2_c1; // C2 always true → AND result equals C1
+  setVal('e2-c1-val', e2_c1);
+  setD4('e2-d4', d4);
+  setBA('e2-before-c1', prev, 'e2-after-c1', e2_c1);
+  setBA('e2-before-d4', !e2_c1, 'e2-after-d4', d4);
+  const proven = e2_toggled && (d4 !== (!e2_c1));
+  document.getElementById('v2').textContent = e2_toggled ? '✅' : '🤔';
+  if (proven) {
+    document.getElementById('e2-conc').innerHTML =
+      '<strong style="color:var(--green)">✅ C1 ảnh hưởng độc lập!</strong> C2 cố định=TRUE, C1 thay đổi → D4 cũng thay đổi. Đây là cặp T2↔T4 trong truth table.';
+  }
+}
+
+// ── Experiment 3: C1=TRUE (fixed), toggle C2 ──
+let e3_c2 = false;
+let e3_toggled = false;
+function toggle3() {
+  const prev = e3_c2;
+  e3_c2 = !e3_c2;
+  e3_toggled = true;
+  const d4 = e3_c2; // C1 always true → AND result equals C2
+  setVal('e3-c2-val', e3_c2);
+  setD4('e3-d4', d4);
+  setBA('e3-before-c2', prev, 'e3-after-c2', e3_c2);
+  setBA('e3-before-d4', !e3_c2, 'e3-after-d4', d4);
+  document.getElementById('v3').textContent = e3_toggled ? '✅' : '🤔';
+  if (e3_toggled) {
+    document.getElementById('e3-conc').innerHTML =
+      '<strong style="color:var(--green)">✅ C2 ảnh hưởng độc lập!</strong> C1 cố định=TRUE, C2 thay đổi → D4 cũng thay đổi. Đây là cặp T3↔T4 trong truth table.';
+  }
+}
+
+function setVal(id, val) {
+  const el = document.getElementById(id);
+  el.textContent = val ? 'TRUE' : 'FALSE';
+  el.style.color = val ? 'var(--green)' : 'var(--red)';
+}
+
+function setD4(id, val) {
+  const el = document.getElementById(id);
+  el.textContent = val ? 'TRUE' : 'FALSE';
+  el.className = 'd4-val ' + (val ? 'true' : 'false');
+}
+
+function setBA(beforeId, beforeVal, afterId, afterVal) {
+  const bel = document.getElementById(beforeId);
+  bel.textContent = beforeVal ? 'TRUE' : 'FALSE';
+  bel.style.color = beforeVal ? 'var(--green)' : 'var(--red)';
+  const ael = document.getElementById(afterId);
+  ael.textContent = afterVal ? 'TRUE' : 'FALSE';
+  ael.style.color = afterVal ? 'var(--green)' : 'var(--red)';
+}
+</script>
+</body>
+</html>
